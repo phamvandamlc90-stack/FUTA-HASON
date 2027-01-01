@@ -569,10 +569,10 @@
       time: new Date().toISOString(),
       read: false
     };
-    state.notifications.unshift(item);
-    emit();
     try {
-      await rpc("fhs_push_notification", { p_token: state.sessionToken, p_notif: item });
+      const result = await rpc("fhs_push_notification", { p_token: state.sessionToken, p_notif: item });
+      if (!result?.ok) throw new Error(result?.error || 'Không tạo được thông báo');
+      await refresh(true);
     } catch (e) {
       console.warn("pushNotification error:", e);
     }
@@ -638,13 +638,12 @@
     };
     state.tasks.unshift(task);
     emit();
-    persistTask(task).catch(() => {});
-    pushNotification({
+    persistTask(task).then(() => pushNotification({
       type: "assign",
       title: `Giao việc mới: ${task.id}`,
       message: `${u.name} đã giao "${task.title}" cho ${getUser(task.assigneeId)?.name || "nhân sự"}.`,
       taskId: task.id
-    });
+    })).catch(() => {});
     return task;
   }
 
