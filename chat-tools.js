@@ -117,6 +117,25 @@
   }
   function mount(form, kind, getTarget) {
     if (!form || mounted.has(form)) return;
+    const composer = form.querySelector('textarea');
+    if (kind === 'group') form.addEventListener('submit', () => {
+      const normalized = composer.value.replace(/(^|\s)@all(?=$|\s|[.,!?])/gi, '$1@All');
+      if (normalized !== composer.value) {
+        composer.value = normalized;
+        composer.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, true);
+    composer.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+      if (e.altKey) {
+        e.preventDefault();
+        composer.setRangeText('\n', composer.selectionStart, composer.selectionEnd, 'end');
+        composer.dispatchEvent(new Event('input', { bubbles: true }));
+      } else if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        if (!e.repeat) form.requestSubmit();
+      }
+    });
     const bar = document.createElement('div');
     bar.className = 'chat-tools';
     bar.innerHTML = '<button type="button" data-pick>📎 Gửi tệp</button><div class="screen-capture-menu"><button type="button" data-screen title="Chụp vùng chọn" aria-label="Chụp vùng chọn"><span class="screen-capture-icon">Z</span></button><button type="button" data-screen-menu aria-expanded="false" aria-label="Chọn chế độ chụp">▾</button><div class="screen-capture-options" hidden><button type="button" data-capture-mode="region">Chụp vùng chọn</button><button type="button" data-capture-mode="full">Chụp toàn màn hình đã chọn</button></div></div><input type="file" hidden><span class="chat-file-status" role="status"></span><button type="button" data-clear hidden>Bỏ tệp</button>';
