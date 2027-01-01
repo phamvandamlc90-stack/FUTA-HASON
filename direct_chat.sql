@@ -59,3 +59,4 @@ REVOKE ALL ON FUNCTION public.fhs_direct_sync(TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.fhs_direct_send(TEXT, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.fhs_direct_sync(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.fhs_direct_send(TEXT, TEXT, TEXT) TO anon, authenticated;
+NOTIFY pgrst, 'reload schema';

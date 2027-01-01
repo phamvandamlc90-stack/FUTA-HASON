@@ -49,11 +49,16 @@
 
     if (!res.ok) {
       let msg = `Lỗi kết nối máy chủ (${res.status})`;
+      let code = '';
       try {
         const errJson = await res.json();
         if (errJson && errJson.message) msg = errJson.message;
+        code = errJson?.code || '';
       } catch (_) {}
-      throw new Error(msg);
+      const error = new Error(msg);
+      error.code = code;
+      error.status = res.status;
+      throw error;
     }
     return res.json();
   }

@@ -1946,6 +1946,53 @@ table.data-table tbody tr.row-overdue:hover {
   animation: popIn 0.16s ease;
 }
 
+/* Let the form shrink inside the viewport so its body can scroll. */
+.modal-container {
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+.modal-container > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.modal-container .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-container .modal-header,
+.modal-container .modal-footer {
+  flex-shrink: 0;
+}
+
+/* Task creation and editing: scroll the dialog itself on short screens. */
+.modal-container:has(> form[data-action="submit-task-form"]) {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+}
+.modal-container > form[data-action="submit-task-form"] {
+  display: block;
+  overflow: visible;
+}
+.modal-container > form[data-action="submit-task-form"] .modal-body {
+  overflow: visible;
+}
+.modal-container:has(> form[data-action="submit-task-form"]) > .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.modal-container > form[data-action="submit-task-form"] .modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
 .modal-container.modal-sm {
   width: min(480px, calc(100vw - 24px));
 }

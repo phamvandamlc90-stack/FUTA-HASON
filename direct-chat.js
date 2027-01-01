@@ -55,7 +55,18 @@
       presence = result.presence || [];
       if (requested === peer) messages = result.messages || [];
       error = '';
-    } catch (err) { error = 'Không tải được chat. Kiểm tra kết nối và cập nhật SQL trên Supabase.'; }
+    } catch (err) {
+      if (S.currentUser()?.id !== requestedOwner) return;
+      if (err.code === 'PGRST202' || /fhs_direct_sync.*(schema cache|not find|not exist)/i.test(err.message || '')) {
+        error = 'Supabase chưa có hàm chat. Hãy chạy direct_chat.sql trong SQL Editor.';
+      } else if (err.message === 'UNAUTHORIZED' || err.status === 401) {
+        error = 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.';
+      } else if (err instanceof TypeError) {
+        error = 'Không kết nối được Supabase. Kiểm tra Internet rồi thử lại.';
+      } else {
+        error = `Không tải được chat: ${err.message || 'Lỗi máy chủ'}`;
+      }
+    }
     finally { busy = false; paint(); if (requested !== peer) sync(); }
   }
   function mount() {
