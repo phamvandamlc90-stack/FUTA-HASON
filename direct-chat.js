@@ -24,6 +24,7 @@
     if (!root()) return;
     const me = S.currentUser();
     if (!me) return;
+    window.FUTA.chatTools.refresh(document.getElementById('dmForm'));
     const online = new Set(presence.filter(p => p.online).map(p => p.userId));
     const users = S.getUsers().filter(u => u.id !== me.id && u.status === 'active')
       .sort((a,b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name, 'vi'));
@@ -39,7 +40,7 @@
     if (signature !== lastMessages) {
       const box = document.getElementById('dmMessages');
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div>${UI.esc(m.body)}</div><small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}">${window.FUTA.chatTools.message(m, 'direct', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
       if (atBottom || !lastMessages) box.scrollTop = box.scrollHeight;
       lastMessages = signature;
     }
@@ -73,6 +74,7 @@
     ensureOwner();
     lastMessages = '';
     const input = document.getElementById('dmInput');
+    window.FUTA.chatTools.mount(document.getElementById('dmForm'), 'direct', () => peer);
     if (peer) input.value = drafts.get(peer) || '';
     input.addEventListener('input', () => { if (peer) drafts.set(peer, input.value); });
     document.getElementById('dmForm').addEventListener('submit', async e => {
@@ -98,6 +100,7 @@
     paint(); sync();
   });
   setInterval(sync, 15000);
+  document.addEventListener('fhs-chat-refresh', sync);
   S.subscribe(() => { if ((S.currentUser()?.id || null) !== owner) sync(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   window.FUTA.direct = { render, mount };

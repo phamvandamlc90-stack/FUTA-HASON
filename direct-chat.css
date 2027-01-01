@@ -24,3 +24,8 @@
 .group-members { padding:0 16px; color:#64748b; font-size:12px; }
 .group-members:not(:empty) { padding:8px 16px; }
 #groupError { color:#b91c1c; padding:0 12px; font-size:13px; }
+.chat-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border-top:1px solid #dbe3ed; }
+.chat-tools button, .chat-file-link, .chat-recall { border:0; background:transparent; color:#2563a3; cursor:pointer; font:inherit; font-size:12px; padding:4px; }
+.chat-tools button:hover, .chat-file-link:hover, .chat-recall:hover { text-decoration:underline; }
+.chat-file-status { font-size:12px; color:#64748b; overflow-wrap:anywhere; }
+.chat-image-preview { display:block; max-width:min(260px, 100%); max-height:220px; object-fit:contain; border-radius:8px; margin-top:6px; }

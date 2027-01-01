@@ -20,12 +20,13 @@
     if (!root()) return;
     const me = S.currentUser();
     if (!me) return;
+    window.FUTA.chatTools.refresh(document.getElementById('groupSend'));
     document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span></button>`).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
     document.getElementById('groupMembers').textContent = group ? (group.members || []).map(id => S.getUser(id)?.name || id).join(' · ') : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
-    document.getElementById('groupTask').innerHTML = task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '';
+    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
     document.querySelector('#groupSend button').disabled = !group;
     document.getElementById('groupError').textContent = error;
@@ -33,7 +34,7 @@
     if (next !== signature) {
       const box = document.getElementById('groupMessages');
       const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><small>${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</small><div>${UI.esc(m.body)}</div><small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><small>${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</small>${window.FUTA.chatTools.message(m, 'group', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
       if (bottom || !signature) box.scrollTop = box.scrollHeight;
       signature = next;
     }
@@ -46,10 +47,11 @@
       const result = await S.syncGroupChat(requested);
       if (S.currentUser()?.id !== user) return;
       groups = result.groups || [];
+      if (selected && !groups.some(g => String(g.id) === selected)) { selected = null; messages = []; }
       if (requested === selected) messages = result.messages || [];
       error = '';
     } catch (err) {
-      error = err.code === 'PGRST202' ? 'Hãy chạy group_chat.sql trong Supabase SQL Editor.' : (err.message || 'Không tải được nhóm.');
+      error = err.code === 'PGRST202' ? 'Hãy chạy các SQL của chat nhóm và chat_tools.sql trên Supabase.' : (err.message || 'Không tải được nhóm.');
     } finally { busy = false; paint(); if (requested !== selected) sync(); }
   }
   function mount() {
@@ -57,6 +59,7 @@
     if (owner !== id) { owner = id; selected = null; groups = []; messages = []; drafts.clear(); error = ''; }
     signature = '';
     const el = root(), form = el.querySelector('#groupCreate'), input = el.querySelector('#groupInput');
+    window.FUTA.chatTools.mount(el.querySelector('#groupSend'), 'group', () => selected);
     input.value = drafts.get(selected) || '';
     input.addEventListener('input', () => { if (selected) drafts.set(selected, input.value); });
     el.querySelector('#groupNew').onclick = () => form.classList.toggle('hidden');
@@ -95,5 +98,6 @@
     paint(); sync();
   }
   setInterval(sync, 15000);
+  document.addEventListener('fhs-chat-refresh', sync);
   window.FUTA.groupChat = { render, mount };
 })();

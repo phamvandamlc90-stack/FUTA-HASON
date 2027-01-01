@@ -825,10 +825,23 @@
     sendOverdueAlert,
     markAllNotificationsRead,
     markNotificationRead,
-    syncGroupChat: (group) => rpc('fhs_group_sync', { p_token: state.sessionToken, p_group: group ? Number(group) : null }),
+    chatFileSend: (kind, target, body, file, data) => rpc('fhs_chat_file_send', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_body: body, p_name: file.name, p_mime: file.type || 'application/octet-stream', p_data: data }),
+    chatFileGet: (id) => rpc('fhs_chat_file_get', { p_token: state.sessionToken, p_file: Number(id) }),
+    chatRecall: (kind, id) => rpc('fhs_chat_recall', { p_token: state.sessionToken, p_kind: kind, p_id: Number(id) }),
+    dissolveGroup: (id) => rpc('fhs_group_dissolve', { p_token: state.sessionToken, p_group: Number(id) }),
+    syncGroupChat: async (group) => {
+      const result = await rpc('fhs_group_sync', { p_token: state.sessionToken, p_group: group ? Number(group) : null });
+      if (group) result.messages = (result.groups || []).some(g => String(g.id) === String(group))
+        ? await rpc('fhs_chat_history', { p_token: state.sessionToken, p_kind: 'group', p_target: String(group) }) : [];
+      return result;
+    },
     createGroupChat: (name, members, task) => rpc('fhs_group_create', { p_token: state.sessionToken, p_name: name, p_members: members, p_task: task || null }),
     sendGroupChat: (group, message) => rpc('fhs_group_send', { p_token: state.sessionToken, p_group: Number(group), p_message: message }),
-    syncDirectChat: (peerId) => rpc("fhs_direct_sync", { p_token: state.sessionToken, p_peer: peerId || null }),
+    syncDirectChat: async (peerId) => {
+      const result = await rpc('fhs_direct_sync', { p_token: state.sessionToken, p_peer: peerId || null });
+      if (peerId) result.messages = await rpc('fhs_chat_history', { p_token: state.sessionToken, p_kind: 'direct', p_target: peerId });
+      return result;
+    },
     sendDirectChat: (peerId, message) => rpc("fhs_direct_send", { p_token: state.sessionToken, p_peer: peerId, p_message: message })
   };
 })();
