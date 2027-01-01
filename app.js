@@ -1,0 +1,944 @@
+(function () {
+  const S = window.FUTA.store;
+  const UI = window.FUTA.ui;
+  const V = window.FUTA.views;
+  const M = window.FUTA.modals;
+  const icon = window.FUTA.icon;
+
+  const uiState = {
+    activeView: "dashboard",
+    authTab: "login",
+    authError: "",
+    taskViewMode: "list",
+    myTaskTab: "assigned",
+    taskFilters: {
+      status: "all",
+      dept: "all",
+      project: "all",
+      priority: "all",
+      search: "",
+      sort: "due_asc"
+    },
+    reportFilters: {
+      dept: "all",
+      user: "all",
+      project: "all",
+      status: "all",
+      dateFrom: "",
+      dateTo: ""
+    },
+    activeChatTaskId: null,
+    drawerTaskId: null,
+    drawerTab: "overview",
+    notifOpen: false,
+    modalType: null,
+    modalEditId: null
+  };
+
+  const VIEW_META = {
+    dashboard: {
+      title: "Tổng quan điều hành",
+      subtitle: "Giám sát toàn diện các phòng ban và tiến độ công việc theo thời gian thực"
+    },
+    tasks: {
+      title: "Quản lý & giao việc",
+      subtitle: "Tạo nhiệm vụ, phân công trách nhiệm, theo dõi trạng thái và tiến độ"
+    },
+    mytasks: {
+      title: "Công việc cá nhân & nhóm",
+      subtitle: "Xác nhận tiếp nhận, cập nhật tiến độ, báo cáo kết quả và theo dõi nhóm"
+    },
+    overdue: {
+      title: "Quản lý công việc quá hạn",
+      subtitle: "Tự động cảnh báo, thống kê nguyên nhân chậm tiến độ và tình trạng xử lý"
+    },
+    chat: {
+      title: "Chat & trao đổi nội bộ",
+      subtitle: "Trao đổi, phối hợp và lưu vết chỉ đạo gắn trực tiếp với từng công việc"
+    },
+    reports: {
+      title: "Báo cáo & thống kê",
+      subtitle: "Phân tích hiệu suất theo cá nhân, phòng ban, dự án và tỷ lệ đúng hạn"
+    },
+    users: {
+      title: "Tài khoản & phân quyền",
+      subtitle: "Tạo tài khoản, đặt lại mật khẩu, khóa/mở khóa và quản lý phân quyền 3 cấp"
+    },
+    org: {
+      title: "Phòng ban, dự án & quản trị",
+      subtitle: "Mô hình quản trị 3 cấp, danh mục phòng ban, dự án và lộ trình triển khai"
+    }
+  };
+
+  function showToast(msg, type) {
+    const host = document.getElementById("toastContainer");
+    if (!host) return;
+    const el = document.createElement("div");
+    el.className = `toast ${type || "success"}`;
+    el.innerHTML = `${icon(type === "error" ? "alert" : type === "warn" ? "alert" : "checkCircle", 16)}<span>${UI.esc(msg)}</span>`;
+    host.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      el.style.transition = "all 0.2s ease";
+      setTimeout(() => el.remove(), 220);
+    }, 3400);
+  }
+
+  // ===== Authentication Screen =====
+  function renderAuthScreen() {
+    const authEl = document.getElementById("authScreen");
+    const appEl = document.getElementById("app");
+    const user = S.currentUser();
+
+    if (user) {
+      authEl.classList.add("hidden");
+      appEl.classList.remove("hidden");
+      return true;
+    }
+
+    appEl.classList.add("hidden");
+    authEl.classList.remove("hidden");
+
+    const allowSelfReg = S.getState().allowSelfRegister !== false;
+    const departments = S.getDepartments();
+    const tab = uiState.authTab === "register" && allowSelfReg ? "register" : "login";
+
+    const formHtml = `
+        <div style="margin-bottom:16px">
+          <h3 style="margin:0 0 4px;font-size:21px;font-weight:800;color:var(--navy)">${tab === "login" ? "Đăng nhập tài khoản" : "Đăng ký tài khoản"}</h3>
+          <p class="text-sm muted" style="margin:0">${tab === "login" ? "Nhập tên đăng nhập/email và mật khẩu để truy cập hệ thống." : "Tạo tài khoản nhân viên mới để tham gia xử lý công việc."}</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab ${tab === "login" ? "active" : ""}" data-action="auth-tab" data-tab="login">Đăng nhập</button>
+          ${allowSelfReg ? `<button type="button" class="auth-tab ${tab === "register" ? "active" : ""}" data-action="auth-tab" data-tab="register">Đăng ký tài khoản</button>` : ""}
+        </div>
+
+        ${uiState.authError ? `<div class="auth-error">${UI.esc(uiState.authError)}</div>` : ""}
+
+        ${
+          tab === "login"
+            ? `
+              <form data-action="auth-login">
+                <div class="form-grid" style="grid-template-columns:1fr;gap:13px">
+                  <div class="form-group">
+                    <label class="form-label">Tên đăng nhập / Email <span class="req">*</span></label>
+                    <input name="username" class="input" required placeholder="Nhập tên đăng nhập hoặc email..." autocomplete="username" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Mật khẩu <span class="req">*</span></label>
+                    <input type="password" name="password" class="input" required placeholder="Nhập mật khẩu..." autocomplete="current-password" />
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:14px;margin-top:4px">
+                    ${icon("lock", 15)} Đăng nhập
+                  </button>
+                </div>
+              </form>
+            `
+            : `
+              <form data-action="auth-register">
+                <div class="form-grid" style="grid-template-columns:1fr;gap:11px">
+                  <div class="form-group">
+                    <label class="form-label">Họ và tên <span class="req">*</span></label>
+                    <input name="name" class="input" required placeholder="Nhập họ và tên..." />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Tên đăng nhập / Email <span class="req">*</span></label>
+                    <input name="username" class="input" required placeholder="an.nv hoặc an.nv@futahason.vn" autocomplete="username" />
+                  </div>
+                  <div class="form-grid" style="gap:10px">
+                    <div class="form-group">
+                      <label class="form-label">Phòng ban</label>
+                      <select name="deptId" class="select">
+                        ${departments.map((d) => `<option value="${d.id}">${UI.esc(d.name)}</option>`).join("")}
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Chức danh</label>
+                      <input name="role" class="input" placeholder="Chuyên viên..." />
+                    </div>
+                  </div>
+                  <div class="form-grid" style="gap:10px">
+                    <div class="form-group">
+                      <label class="form-label">Mật khẩu <span class="req">*</span></label>
+                      <input type="password" name="password" class="input" required minlength="6" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Nhập lại mật khẩu <span class="req">*</span></label>
+                      <input type="password" name="confirmPassword" class="input" required minlength="6" autocomplete="new-password" />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:14px;margin-top:4px">
+                    ${icon("userPlus", 15)} Tạo tài khoản mới
+                  </button>
+                </div>
+              </form>
+            `
+        }
+      `;
+
+    authEl.innerHTML = `
+      <div class="auth-card">
+        <div class="auth-hero">
+          <div>
+            <div class="inline-flex" style="gap:12px">
+              <svg width="42" height="42" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="36" height="36" rx="9" fill="#F15A24"/>
+                <path d="M9 11h18v3.6H13.4v4.2h11.4v3.4H13.4V27H9V11z" fill="#fff"/>
+                <circle cx="25.5" cy="24.5" r="2.7" fill="#FFD166"/>
+              </svg>
+              <div>
+                <div style="font-size:19px;font-weight:800;letter-spacing:0.4px">FUTA HÀ SƠN</div>
+                <div style="font-size:12px;color:#94a3b8">Hệ thống Điều hành Công việc</div>
+              </div>
+            </div>
+
+            <h2>Quản trị &amp; Điều hành Công việc Tập trung</h2>
+            <p>Số hóa toàn bộ quy trình giao việc, theo dõi tiến độ thời gian thực, cảnh báo quá hạn và đánh giá hiệu quả theo mô hình 3 cấp.</p>
+          </div>
+
+          <div class="auth-feature-list">
+            <div class="auth-feature-item"><span class="auth-feature-dot">${icon("check", 13)}</span>Phân quyền 3 cấp: Ban lãnh đạo – Trưởng phòng – Nhân viên</div>
+            <div class="auth-feature-item"><span class="auth-feature-dot">${icon("check", 13)}</span>Tự động phát hiện và cảnh báo công việc quá hạn</div>
+            <div class="auth-feature-item"><span class="auth-feature-dot">${icon("check", 13)}</span>Trao đổi nội bộ, chỉ đạo &amp; lưu vết trên từng nhiệm vụ</div>
+            <div class="auth-feature-item"><span class="auth-feature-dot">${icon("check", 13)}</span>Báo cáo tổng hợp &amp; xuất Excel/CSV nhanh chóng</div>
+          </div>
+        </div>
+
+        <div class="auth-form-pane">
+          ${formHtml}
+          <div class="auth-note">
+            <strong>Lưu ý bảo mật dữ liệu:</strong> Mật khẩu được băm bằng SHA-256 + salt ngẫu nhiên. Phiên bản hiện tại lưu trữ trên trình duyệt (<code>localStorage</code>) — để đồng bộ tài khoản và công việc chung giữa nhiều thiết bị/nhân viên, cần kết nối thêm máy chủ cơ sở dữ liệu (như Supabase/PostgreSQL).
+          </div>
+        </div>
+      </div>
+    `;
+
+    return false;
+  }
+
+  function renderRoleCard() {
+    const user = S.currentUser();
+    if (!user) return;
+    const tierClass = user.tier === 1 ? "role-tier-1" : user.tier === 2 ? "role-tier-2" : "role-tier-3";
+    const tierName = user.tier === 1 ? "Cấp 1 · Quản trị" : user.tier === 2 ? "Cấp 2 · Trưởng phòng" : "Cấp 3 · Nhân viên";
+
+    document.getElementById("roleCard").innerHTML = `
+      <div class="role-card-label">
+        <span>Đang đăng nhập</span>
+        <span class="role-tier-pill ${tierClass}">${tierName}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${UI.avatarHtml(user, "")}
+        <div style="min-width:0">
+          <div style="font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.name)}</div>
+          <div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.role)}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:1px">${UI.esc(S.getDept(user.deptId).name)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSidebarNav() {
+    const user = S.currentUser();
+    if (!user) return;
+    const scoped = S.getScopedTasks(user);
+    const m = S.computeMetrics(scoped);
+    const myCount = S.getState().tasks.filter((t) => t.assigneeId === user.id && t.status !== "completed").length;
+
+    const items = [
+      { section: "ĐIỀU HÀNH CHÍNH" },
+      { id: "dashboard", label: "Dashboard tổng quan", icon: "dashboard" },
+      { id: "tasks", label: "Quản lý & giao việc", icon: "tasks", badge: m.total },
+      { id: "mytasks", label: "Việc cá nhân & nhóm", icon: "myTasks", badge: myCount > 0 ? myCount : null, badgeClass: "warn" },
+      { section: "GIÁM SÁT & PHỐI HỢP" },
+      { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
+      { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
+      { section: "PHÂN TÍCH & QUẢN TRỊ" },
+      { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
+      { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
+      { id: "org", label: "Phòng ban & dự án", icon: "org" }
+    ];
+
+    document.getElementById("sidebarNav").innerHTML = items
+      .map((it) => {
+        if (it.section) return `<div class="nav-section-label">${UI.esc(it.section)}</div>`;
+        return `
+          <button class="nav-item ${uiState.activeView === it.id ? "active" : ""}" data-action="go-view" data-view="${it.id}">
+            <span class="nav-icon">${icon(it.icon, 18)}</span>
+            <span>${UI.esc(it.label)}</span>
+            ${it.badge != null ? `<span class="nav-badge ${it.badgeClass || ""}">${it.badge}</span>` : ""}
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderOverdueAlertBar() {
+    const bar = document.getElementById("overdueAlertBar");
+    const tasks = S.getScopedTasks(S.currentUser());
+    const overdueCount = tasks.filter((t) => S.isTaskOverdue(t)).length;
+    if (overdueCount === 0 || uiState.activeView === "overdue") {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    bar.innerHTML = `
+      <div class="overdue-alert-content">
+        ${icon("alert", 16)}
+        <span>Hệ thống phát hiện <strong>${overdueCount} công việc đã quá hạn</strong> chưa hoàn thành cần đôn đốc và cập nhật nguyên nhân xử lý.</span>
+      </div>
+      <button class="btn btn-xs btn-danger" data-action="go-view" data-view="overdue">Xử lý ngay ${icon("arrowRight", 13)}</button>
+    `;
+  }
+
+  function renderNotifications() {
+    const notifs = S.getState().notifications;
+    const unread = notifs.filter((n) => !n.read).length;
+    const badge = document.getElementById("notifBadge");
+    if (unread > 0) {
+      badge.textContent = unread > 99 ? "99+" : unread;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    const panel = document.getElementById("notifPanel");
+    if (!uiState.notifOpen) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    panel.innerHTML = `
+      <div style="padding:12px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface-alt)">
+        <strong style="color:var(--navy)">Thông báo &amp; Cảnh báo (${unread} mới)</strong>
+        <button class="btn btn-xs btn-ghost" data-action="mark-all-read">Đánh dấu đã đọc</button>
+      </div>
+      <div class="notif-list">
+        ${
+          notifs.length
+            ? notifs
+                .map((n) => {
+                  const ic =
+                    n.type === "overdue" ? "alert" : n.type === "review" ? "checkCircle" : n.type === "chat" ? "chat" : n.type === "done" ? "award" : "tasks";
+                  return `
+                    <div class="notif-item ${n.read ? "" : "unread"}" data-action="open-notif" data-notif-id="${UI.esc(n.id)}" data-task-id="${UI.esc(n.taskId || "")}">
+                      <span class="notif-type-icon notif-type-${n.type}">${icon(ic, 16)}</span>
+                      <div style="min-width:0">
+                        <div style="font-weight:700;font-size:12.5px;color:var(--navy)">${UI.esc(n.title)}</div>
+                        <div class="text-xs muted" style="margin:2px 0">${UI.esc(n.message)}</div>
+                        <div class="text-xs muted">${S.formatDateTime(n.time)}</div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")
+            : `<div class="empty-state">Chưa có thông báo mới</div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderDrawer() {
+    const drawer = document.getElementById("taskDrawer");
+    const backdrop = document.getElementById("taskDrawerBackdrop");
+    if (!uiState.drawerTaskId) {
+      drawer.classList.add("hidden");
+      backdrop.classList.add("hidden");
+      return;
+    }
+    const exists = S.getState().tasks.some((t) => t.id === uiState.drawerTaskId);
+    if (!exists) {
+      uiState.drawerTaskId = null;
+      drawer.classList.add("hidden");
+      backdrop.classList.add("hidden");
+      return;
+    }
+    drawer.innerHTML = M.renderTaskDrawer(uiState.drawerTaskId, uiState.drawerTab);
+    drawer.classList.remove("hidden");
+    backdrop.classList.remove("hidden");
+  }
+
+  function renderModal() {
+    const container = document.getElementById("modalContainer");
+    const backdrop = document.getElementById("modalBackdrop");
+    if (!uiState.modalType) {
+      container.classList.add("hidden");
+      container.classList.remove("modal-sm");
+      backdrop.classList.add("hidden");
+      return;
+    }
+    container.classList.remove("modal-sm");
+    if (uiState.modalType === "task-form") {
+      container.innerHTML = M.renderTaskFormModal(uiState.modalEditId);
+    } else if (uiState.modalType === "user-form") {
+      container.innerHTML = M.renderUserFormModal(uiState.modalEditId);
+    } else if (uiState.modalType === "change-pwd") {
+      container.classList.add("modal-sm");
+      container.innerHTML = M.renderChangePasswordModal();
+    } else if (uiState.modalType === "reset-pwd") {
+      container.classList.add("modal-sm");
+      container.innerHTML = M.renderResetPasswordModal(uiState.modalEditId);
+    } else if (uiState.modalType === "project-form") {
+      container.classList.add("modal-sm");
+      container.innerHTML = M.renderProjectFormModal();
+    } else if (uiState.modalType === "dept-form") {
+      container.classList.add("modal-sm");
+      container.innerHTML = M.renderDeptFormModal();
+    } else if (uiState.modalType === "roadmap") {
+      container.innerHTML = M.renderRoadmapModal();
+    }
+    container.classList.remove("hidden");
+    backdrop.classList.remove("hidden");
+  }
+
+  function renderMain() {
+    const meta = VIEW_META[uiState.activeView] || VIEW_META.dashboard;
+    document.getElementById("pageTitle").textContent = meta.title;
+    document.getElementById("pageSubtitle").textContent = meta.subtitle;
+
+    const main = document.getElementById("mainContent");
+    if (uiState.activeView === "dashboard") main.innerHTML = V.renderDashboard(uiState);
+    else if (uiState.activeView === "tasks") main.innerHTML = V.renderTasks(uiState);
+    else if (uiState.activeView === "mytasks") main.innerHTML = V.renderMyTasks(uiState);
+    else if (uiState.activeView === "overdue") main.innerHTML = V.renderOverdue(uiState);
+    else if (uiState.activeView === "chat") {
+      main.innerHTML = V.renderChat(uiState);
+      const box = document.getElementById("chatHubMessages");
+      if (box) box.scrollTop = box.scrollHeight;
+    } else if (uiState.activeView === "reports") main.innerHTML = V.renderReports(uiState);
+    else if (uiState.activeView === "users") main.innerHTML = V.renderUsers(uiState);
+    else if (uiState.activeView === "org") main.innerHTML = V.renderOrg(uiState);
+  }
+
+  function renderAll() {
+    const authed = renderAuthScreen();
+    if (!authed) return;
+    renderRoleCard();
+    renderSidebarNav();
+    renderOverdueAlertBar();
+    renderMain();
+    renderNotifications();
+    renderDrawer();
+    renderModal();
+  }
+
+  function closeMobileSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarBackdrop").classList.remove("open");
+  }
+
+  function navigate(view) {
+    uiState.activeView = view;
+    uiState.notifOpen = false;
+    closeMobileSidebar();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openTask(taskId, tab) {
+    uiState.drawerTaskId = taskId;
+    uiState.drawerTab = tab || "overview";
+    uiState.notifOpen = false;
+    renderDrawer();
+    renderNotifications();
+  }
+
+  function hydrateStaticIcons() {
+    document.getElementById("sidebarCloseBtn").innerHTML = icon("close", 18);
+    document.getElementById("mobileMenuBtn").innerHTML = icon("menu", 19);
+    document.getElementById("globalSearchIcon").innerHTML = icon("search", 15);
+    document.getElementById("notifIcon").innerHTML = icon("bell", 18);
+    document.getElementById("quickCreateIcon").innerHTML = icon("plus", 15);
+    document.getElementById("roadmapIcon").innerHTML = icon("roadmap", 16);
+    document.getElementById("changePwdIcon").innerHTML = icon("key", 16);
+    document.getElementById("logoutIcon").innerHTML = icon("logout", 16);
+  }
+
+  // Click Event Delegation
+  document.addEventListener("click", (e) => {
+    const actionEl = e.target.closest("[data-action]");
+
+    if (uiState.notifOpen && !e.target.closest("#notifPanel") && !e.target.closest("#notifBtn")) {
+      uiState.notifOpen = false;
+      renderNotifications();
+    }
+
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+
+    if (action === "auth-tab") {
+      uiState.authTab = actionEl.dataset.tab;
+      uiState.authError = "";
+      renderAuthScreen();
+    } else if (action === "go-view") {
+      navigate(actionEl.dataset.view);
+    } else if (action === "go-tasks-status") {
+      uiState.taskFilters.status = actionEl.dataset.status || "all";
+      navigate("tasks");
+    } else if (action === "filter-dept") {
+      uiState.taskFilters.dept = actionEl.dataset.dept || "all";
+      uiState.taskFilters.status = "all";
+      navigate("tasks");
+    } else if (action === "filter-project") {
+      uiState.taskFilters.project = actionEl.dataset.project || "all";
+      uiState.taskFilters.status = "all";
+      navigate("tasks");
+    } else if (action === "task-status-pill") {
+      uiState.taskFilters.status = actionEl.dataset.status;
+      renderMain();
+    } else if (action === "task-mode") {
+      uiState.taskViewMode = actionEl.dataset.mode;
+      renderMain();
+    } else if (action === "reset-task-filters") {
+      uiState.taskFilters = { status: "all", dept: "all", project: "all", priority: "all", search: "", sort: "due_asc" };
+      document.getElementById("globalSearchInput").value = "";
+      renderMain();
+    } else if (action === "my-task-tab") {
+      uiState.myTaskTab = actionEl.dataset.tab;
+      renderMain();
+    } else if (action === "open-task") {
+      e.stopPropagation();
+      openTask(actionEl.dataset.taskId, "overview");
+    } else if (action === "close-drawer") {
+      uiState.drawerTaskId = null;
+      renderDrawer();
+    } else if (action === "drawer-tab") {
+      uiState.drawerTab = actionEl.dataset.tab;
+      renderDrawer();
+    } else if (action === "open-create-modal") {
+      uiState.modalType = "task-form";
+      uiState.modalEditId = null;
+      renderModal();
+    } else if (action === "open-edit-modal") {
+      uiState.modalType = "task-form";
+      uiState.modalEditId = actionEl.dataset.taskId;
+      renderModal();
+    } else if (action === "open-create-user") {
+      uiState.modalType = "user-form";
+      uiState.modalEditId = null;
+      renderModal();
+    } else if (action === "open-edit-user") {
+      uiState.modalType = "user-form";
+      uiState.modalEditId = actionEl.dataset.userId;
+      renderModal();
+    } else if (action === "open-reset-pwd") {
+      uiState.modalType = "reset-pwd";
+      uiState.modalEditId = actionEl.dataset.userId;
+      renderModal();
+    } else if (action === "open-change-password") {
+      uiState.modalType = "change-pwd";
+      renderModal();
+    } else if (action === "open-create-project") {
+      uiState.modalType = "project-form";
+      renderModal();
+    } else if (action === "open-create-dept") {
+      uiState.modalType = "dept-form";
+      renderModal();
+    } else if (action === "close-modal") {
+      uiState.modalType = null;
+      uiState.modalEditId = null;
+      renderModal();
+    } else if (action === "toggle-lock-user") {
+      const res = S.toggleAccountLock(actionEl.dataset.userId);
+      showToast(res.ok ? "Đã cập nhật trạng thái tài khoản!" : res.error, res.ok ? "success" : "error");
+    } else if (action === "delete-user") {
+      if (confirm("Bạn có chắc chắn muốn xóa tài khoản này?")) {
+        const res = S.deleteAccount(actionEl.dataset.userId);
+        showToast(res.ok ? "Đã xóa tài khoản!" : res.error, res.ok ? "warn" : "error");
+      }
+    } else if (action === "delete-project") {
+      if (confirm("Xóa dự án này? Các công việc liên quan sẽ được giữ lại (không gắn dự án).")) {
+        const res = S.deleteProject(actionEl.dataset.projectId);
+        showToast(res.ok ? "Đã xóa dự án." : res.error, res.ok ? "warn" : "error");
+      }
+    } else if (action === "delete-dept") {
+      if (confirm("Bạn có chắc chắn muốn xóa phòng ban này?")) {
+        const res = S.deleteDepartment(actionEl.dataset.deptId);
+        showToast(res.ok ? "Đã xóa phòng ban." : res.error, res.ok ? "warn" : "error");
+      }
+    } else if (action === "clear-work-data") {
+      if (confirm("Xóa toàn bộ công việc, dự án và thông báo? (Giữ lại tài khoản người dùng & phòng ban)")) {
+        S.clearAllDataExceptAccounts();
+        uiState.drawerTaskId = null;
+        showToast("Đã xóa sạch công việc và dự án.", "warn");
+      }
+    } else if (action === "factory-reset") {
+      if (confirm("CẢNH BÁO: Xóa toàn bộ công việc, dự án, tài khoản phụ và đưa hệ thống về trạng thái sạch ban đầu (chỉ giữ tài khoản admin mặc định)?")) {
+        uiState.drawerTaskId = null;
+        uiState.modalType = null;
+        S.factoryResetEverything();
+        showToast("Đã đặt lại toàn bộ hệ thống!", "warn");
+      }
+    } else if (action === "confirm-task") {
+      S.confirmTask(actionEl.dataset.taskId);
+      showToast("Đã xác nhận tiếp nhận nhiệm vụ!");
+    } else if (action === "submit-review") {
+      const form = actionEl.closest("form");
+      const note = form ? form.querySelector("[name='note']")?.value || "" : "";
+      S.submitForReview(actionEl.dataset.taskId, note);
+      showToast("Đã gửi yêu cầu nghiệm thu!");
+    } else if (action === "approve-task") {
+      S.approveTask(actionEl.dataset.taskId, "Đã kiểm tra kết quả đầu ra đạt yêu cầu.");
+      showToast("Đã nghiệm thu hoàn thành công việc!");
+    } else if (action === "return-task") {
+      const reason = prompt("Nhập nội dung cần bổ sung / chỉnh sửa:", "Cần bổ sung chi tiết kết quả đầu ra.");
+      if (reason !== null) {
+        S.returnTaskForRevision(actionEl.dataset.taskId, reason);
+        showToast("Đã trả lại nhiệm vụ để bổ sung.", "warn");
+      }
+    } else if (action === "request-update") {
+      const msg = prompt("Nhập lời nhắc tiến độ gửi tới người thực hiện:", "Đề nghị cập nhật tiến độ và các vướng mắc trước 17h hôm nay.");
+      if (msg !== null) {
+        S.requestUpdate(actionEl.dataset.taskId, msg);
+        showToast("Đã gửi yêu cầu cập nhật tiến độ!");
+      }
+    } else if (action === "delete-task") {
+      const tid = actionEl.dataset.taskId;
+      if (confirm(`Bạn có chắc chắn muốn xóa công việc ${tid}?`)) {
+        S.deleteTask(tid);
+        uiState.drawerTaskId = null;
+        showToast(`Đã xóa nhiệm vụ ${tid}.`, "warn");
+      }
+    } else if (action === "send-overdue-alert") {
+      e.stopPropagation();
+      S.sendOverdueAlert(actionEl.dataset.taskId);
+      showToast(`Đã gửi cảnh báo quá hạn ${actionEl.dataset.taskId}!`, "warn");
+    } else if (action === "select-chat-thread") {
+      uiState.activeChatTaskId = actionEl.dataset.taskId;
+      renderMain();
+    } else if (action === "mark-all-read") {
+      S.markAllNotificationsRead();
+      showToast("Đã đánh dấu tất cả thông báo đã đọc.");
+    } else if (action === "open-notif") {
+      S.markNotificationRead(actionEl.dataset.notifId);
+      if (actionEl.dataset.taskId) openTask(actionEl.dataset.taskId, "overview");
+    } else if (action === "export-csv") {
+      V.exportReportCSV(uiState);
+      showToast("Đã xuất tệp báo cáo Excel / CSV!");
+    } else if (action === "print-report") {
+      window.print();
+    } else if (action === "reset-report-filters") {
+      uiState.reportFilters = { dept: "all", user: "all", project: "all", status: "all", dateFrom: "", dateTo: "" };
+      renderMain();
+    }
+  });
+
+  // Change Events
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "toggleSelfRegister") {
+      S.setAllowSelfRegister(e.target.checked);
+      showToast(e.target.checked ? "Đã bật tự đăng ký tài khoản." : "Đã tắt tự đăng ký tài khoản.");
+      return;
+    }
+    if (e.target.dataset.filter) {
+      uiState.taskFilters[e.target.dataset.filter] = e.target.value;
+      renderMain();
+      return;
+    }
+    if (e.target.dataset.rfilter) {
+      uiState.reportFilters[e.target.dataset.rfilter] = e.target.value;
+      renderMain();
+      return;
+    }
+    if (e.target.dataset.action === "upload-attachment" && e.target.files && e.target.files[0]) {
+      const f = e.target.files[0];
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      const sizeLabel = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
+      S.addAttachment(e.target.dataset.taskId, { name: f.name, size: sizeLabel });
+      showToast(`Đã đính kèm tệp "${f.name}"!`);
+    }
+  });
+
+  // Form Submissions
+  document.addEventListener("submit", (e) => {
+    const form = e.target.closest("form[data-action]");
+    if (!form) return;
+    e.preventDefault();
+    const action = form.dataset.action;
+    const fd = new FormData(form);
+
+    if (action === "auth-login") {
+      const res = S.login(fd.get("username"), fd.get("password"));
+      if (!res.ok) {
+        uiState.authError = res.error;
+        renderAuthScreen();
+        return;
+      }
+      uiState.authError = "";
+      uiState.activeView = "dashboard";
+      showToast(`Đăng nhập thành công: ${res.user.name}`);
+    } else if (action === "auth-register") {
+      const pwd = (fd.get("password") || "").toString();
+      const confirmPwd = (fd.get("confirmPassword") || "").toString();
+      if (pwd !== confirmPwd) {
+        uiState.authError = "Mật khẩu xác nhận không khớp.";
+        renderAuthScreen();
+        return;
+      }
+      const res = S.createAccount(
+        {
+          name: fd.get("name"),
+          username: fd.get("username"),
+          password: pwd,
+          role: fd.get("role") || "Nhân viên thực hiện",
+          deptId: fd.get("deptId"),
+          tier: 3,
+          isAdmin: false
+        },
+        { autoLogin: true }
+      );
+      if (!res.ok) {
+        uiState.authError = res.error;
+        renderAuthScreen();
+        return;
+      }
+      uiState.authError = "";
+      uiState.activeView = "mytasks";
+      showToast(`Tạo tài khoản thành công! Chào mừng ${res.user.name}.`);
+    } else if (action === "submit-user-form") {
+      const editId = form.dataset.editUserId;
+      if (editId) {
+        const res = S.updateAccount(editId, {
+          name: fd.get("name"),
+          role: fd.get("role"),
+          tier: Number(fd.get("tier")),
+          deptId: fd.get("deptId")
+        });
+        if (!res.ok) {
+          showToast(res.error, "error");
+          return;
+        }
+        showToast("Đã cập nhật thông tin tài khoản!");
+      } else {
+        const res = S.createAccount({
+          name: fd.get("name"),
+          username: fd.get("username"),
+          password: fd.get("password"),
+          role: fd.get("role"),
+          tier: Number(fd.get("tier")),
+          deptId: fd.get("deptId")
+        });
+        if (!res.ok) {
+          showToast(res.error, "error");
+          return;
+        }
+        showToast(`Đã tạo tài khoản "${res.user.username}" thành công!`);
+      }
+      uiState.modalType = null;
+      uiState.modalEditId = null;
+      renderModal();
+    } else if (action === "submit-change-password") {
+      const np = (fd.get("newPassword") || "").toString();
+      const cp = (fd.get("confirmPassword") || "").toString();
+      if (np !== cp) {
+        showToast("Mật khẩu mới nhập lại không khớp!", "error");
+        return;
+      }
+      const res = S.changeOwnPassword(fd.get("currentPassword"), np);
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      uiState.modalType = null;
+      renderModal();
+      showToast("Đã đổi mật khẩu thành công!");
+    } else if (action === "submit-reset-password") {
+      const np = (fd.get("newPassword") || "").toString();
+      const cp = (fd.get("confirmPassword") || "").toString();
+      if (np !== cp) {
+        showToast("Mật khẩu nhập lại không khớp!", "error");
+        return;
+      }
+      const res = S.adminResetPassword(form.dataset.userId, np);
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      uiState.modalType = null;
+      uiState.modalEditId = null;
+      renderModal();
+      showToast("Đã đặt lại mật khẩu cho người dùng!");
+    } else if (action === "submit-project-form") {
+      const res = S.addProject({
+        code: fd.get("code"),
+        name: fd.get("name"),
+        targetDate: fd.get("targetDate"),
+        ownerId: fd.get("ownerId")
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      uiState.modalType = null;
+      renderModal();
+      showToast(`Đã tạo dự án "${res.project.code}"!`);
+    } else if (action === "submit-dept-form") {
+      const res = S.addDepartment({
+        id: fd.get("id"),
+        name: fd.get("name"),
+        desc: fd.get("desc")
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      uiState.modalType = null;
+      renderModal();
+      showToast("Đã thêm phòng ban mới!");
+    } else if (action === "submit-task-form") {
+      const editId = form.dataset.editId;
+      const title = (fd.get("title") || "").toString().trim();
+      const startDate = fd.get("startDate");
+      const dueDate = fd.get("dueDate");
+      if (!title) {
+        showToast("Vui lòng nhập tên công việc!", "error");
+        return;
+      }
+      if (dueDate < startDate) {
+        showToast("Thời hạn hoàn thành phải sau hoặc bằng ngày bắt đầu!", "error");
+        return;
+      }
+      const collaboratorIds = Array.from(form.querySelectorAll("input[name='collaborators']:checked")).map((el) => el.value);
+      const fileInput = form.querySelector("input[name='attachment']");
+      const newAtts = [];
+      if (fileInput && fileInput.files) {
+        Array.from(fileInput.files).forEach((f) => {
+          const kb = Math.max(1, Math.round(f.size / 1024));
+          newAtts.push({
+            id: "a_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+            name: f.name,
+            size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+            addedBy: S.currentUser().name,
+            addedAt: S.todayStr()
+          });
+        });
+      }
+      const payload = {
+        title,
+        description: (fd.get("description") || "").toString(),
+        deptId: fd.get("deptId"),
+        projectId: fd.get("projectId"),
+        assigneeId: fd.get("assigneeId"),
+        reviewerId: fd.get("reviewerId"),
+        startDate,
+        dueDate,
+        priority: fd.get("priority"),
+        deliverable: (fd.get("deliverable") || "").toString(),
+        collaboratorIds
+      };
+      if (editId) {
+        const prev = S.getState().tasks.find((t) => t.id === editId);
+        if (prev && newAtts.length) payload.attachments = [...(prev.attachments || []), ...newAtts];
+        S.updateTask(editId, payload, `${S.currentUser().name} đã cập nhật thông tin nhiệm vụ`);
+        showToast(`Đã cập nhật công việc ${editId}!`);
+      } else {
+        payload.attachments = newAtts;
+        const created = S.addTask(payload);
+        showToast(`Đã tạo và giao nhiệm vụ ${created.id}!`);
+      }
+      uiState.modalType = null;
+      uiState.modalEditId = null;
+      renderModal();
+    } else if (action === "update-progress") {
+      S.updateProgress(form.dataset.taskId, fd.get("progress"), fd.get("note"));
+      showToast(`Đã cập nhật tiến độ lên ${fd.get("progress")}%!`);
+    } else if (action === "send-drawer-chat" || action === "send-hub-chat") {
+      const msg = (fd.get("message") || "").toString().trim();
+      if (!msg) return;
+      const isDir = form.querySelector("input[name='isDirective']")?.checked;
+      S.sendComment(form.dataset.taskId, msg, isDir ? "directive" : "comment");
+      form.reset();
+    } else if (action === "save-delay-info") {
+      S.saveDelayInfo(form.dataset.taskId, fd.get("delayCause"), fd.get("delayHandlingStatus"), fd.get("delayPlan"));
+      showToast("Đã lưu nguyên nhân & phương án xử lý quá hạn!");
+    }
+  });
+
+  // Static Controls
+  document.getElementById("quickCreateBtn").addEventListener("click", () => {
+    uiState.modalType = "task-form";
+    uiState.modalEditId = null;
+    renderModal();
+  });
+
+  document.getElementById("notifBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    uiState.notifOpen = !uiState.notifOpen;
+    renderNotifications();
+  });
+
+  document.getElementById("openRoadmapBtn").addEventListener("click", () => {
+    uiState.modalType = "roadmap";
+    closeMobileSidebar();
+    renderModal();
+  });
+
+  document.getElementById("changePwdBtn").addEventListener("click", () => {
+    uiState.modalType = "change-pwd";
+    closeMobileSidebar();
+    renderModal();
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    uiState.drawerTaskId = null;
+    uiState.modalType = null;
+    uiState.notifOpen = false;
+    uiState.authError = "";
+    uiState.authTab = "login";
+    closeMobileSidebar();
+    S.logout();
+    showToast("Đã đăng xuất.");
+  });
+
+  document.getElementById("taskDrawerBackdrop").addEventListener("click", () => {
+    uiState.drawerTaskId = null;
+    renderDrawer();
+  });
+
+  document.getElementById("modalBackdrop").addEventListener("click", () => {
+    uiState.modalType = null;
+    uiState.modalEditId = null;
+    renderModal();
+  });
+
+  document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebarBackdrop").classList.add("open");
+  });
+
+  document.getElementById("sidebarCloseBtn").addEventListener("click", closeMobileSidebar);
+  document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
+
+  document.getElementById("globalSearchInput").addEventListener("input", (e) => {
+    uiState.taskFilters.search = e.target.value;
+    if (uiState.activeView !== "tasks" && e.target.value.trim().length >= 2) {
+      uiState.activeView = "tasks";
+      renderSidebarNav();
+      const meta = VIEW_META.tasks;
+      document.getElementById("pageTitle").textContent = meta.title;
+      document.getElementById("pageSubtitle").textContent = meta.subtitle;
+    }
+    if (uiState.activeView === "tasks") renderMain();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (uiState.modalType) {
+        uiState.modalType = null;
+        renderModal();
+      } else if (uiState.drawerTaskId) {
+        uiState.drawerTaskId = null;
+        renderDrawer();
+      } else if (uiState.notifOpen) {
+        uiState.notifOpen = false;
+        renderNotifications();
+      }
+    }
+  });
+
+  S.subscribe(() => renderAll());
+  hydrateStaticIcons();
+  renderAll();
+})();
