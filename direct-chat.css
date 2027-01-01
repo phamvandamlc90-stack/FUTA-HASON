@@ -88,3 +88,6 @@
 .group-photo-small { width:32px; height:32px; font-size:11px; }
 .chat-mention-link { border:0; padding:0; background:transparent; color:#2563eb; font:inherit; font-weight:700; cursor:pointer; }
 .chat-mention-link:hover { text-decoration:underline; }
+.group-system-message { align-self:center; text-align:center; color:#64748b; background:#e2e8f0; border-radius:16px; padding:5px 12px; font-size:12px; margin:6px auto; }
+.group-kick { border:0; border-radius:50%; background:#fee2e2; color:#b91c1c; cursor:pointer; width:22px; height:22px; }
+.group-invite-list { display:grid; gap:6px; max-height:45vh; overflow:auto; }

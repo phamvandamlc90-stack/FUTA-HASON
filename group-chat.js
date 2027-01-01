@@ -35,6 +35,26 @@
     };
     document.body.append(overlay); document.addEventListener('keydown', key);
   }
+  function inviteDialog(group, done) {
+    const candidates = S.getUsers().filter(u => u.status === 'active' && !(group.members || []).includes(u.id));
+    const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
+    overlay.innerHTML = `<form class="chat-profile-card chat-profile-form" role="dialog" aria-modal="true" aria-label="Mời thành viên">
+      <h3>Mời thành viên</h3><div class="group-invite-list">${candidates.map(u => `<label class="group-member-choice"><input type="checkbox" name="user" value="${UI.esc(u.id)}"> ${UI.esc(u.name)}</label>`).join('') || 'Không còn thành viên để mời.'}</div>
+      <div class="chat-profile-error" role="status"></div><div class="chat-profile-form-actions"><button type="button" class="btn btn-secondary" data-cancel>Hủy</button><button type="submit" class="btn btn-primary" ${candidates.length ? '' : 'disabled'}>Mời vào nhóm</button></div></form>`;
+    const form = overlay.querySelector('form');
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    form.querySelector('[data-cancel]').onclick = close;
+    overlay.onclick = e => { if (e.target === overlay) close(); };
+    form.onsubmit = async e => {
+      e.preventDefault(); const users = new FormData(form).getAll('user');
+      if (!users.length) { form.querySelector('.chat-profile-error').textContent = 'Chọn ít nhất một người.'; return; }
+      const submit = form.querySelector('[type=submit]'); submit.disabled = true;
+      try { await S.inviteGroupMembers(group.id, users); close(); done(); }
+      catch (err) { form.querySelector('.chat-profile-error').textContent = err.code === 'PGRST202' ? 'Hãy chạy group_leave.sql trên Supabase.' : err.message; submit.disabled = false; }
+    };
+    document.body.append(overlay); document.addEventListener('keydown', key); form.querySelector('input, [data-cancel]')?.focus();
+  }
   function mountMentions(input) {
     const list = document.createElement('div');
     list.className = 'group-mention-list hidden'; list.setAttribute('role', 'listbox');
@@ -106,9 +126,9 @@
     }).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
-    document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button></span>`).join('') : '';
+    document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button>${group.createdBy === me.id && id !== me.id ? `<button type="button" class="group-kick" data-kick-member="${UI.esc(id)}" title="Mời ra khỏi nhóm">×</button>` : ''}</span>`).join('') : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
-    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group ? '<button type="button" class="btn btn-sm btn-secondary" data-group-photo>Đổi ảnh nhóm</button>' : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
+    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group ? '<button type="button" class="btn btn-sm btn-secondary" data-invite-group>Mời thành viên</button> <button type="button" class="btn btn-sm btn-secondary" data-group-photo>Đổi ảnh nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-leave-group>Thoát nhóm</button>' : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
     document.querySelector('#groupSend [type=submit]').disabled = !group;
     document.getElementById('groupError').textContent = error;
@@ -116,7 +136,7 @@
     if (next !== signature) {
       const box = document.getElementById('groupMessages');
       const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div class="chat-member-chip">${window.FUTA.chatProfile.avatar(m.senderId)}<button type="button" data-chat-profile="${UI.esc(m.senderId)}">${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</button></div>${window.FUTA.chatTools.message(m, 'group', me.id, body => mentionBody(body, group))}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      box.innerHTML = messages.map(m => m.system ? `<div class="group-system-message">${UI.esc(m.body)} · ${UI.esc(S.formatDateTime(m.time))}</div>` : `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div class="chat-member-chip">${window.FUTA.chatProfile.avatar(m.senderId)}<button type="button" data-chat-profile="${UI.esc(m.senderId)}">${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</button></div>${window.FUTA.chatTools.message(m, 'group', me.id, body => mentionBody(body, group))}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
       window.FUTA.chatTools.hydrateImages(box);
       if (bottom || !signature) box.scrollTop = box.scrollHeight;
       signature = next;
@@ -166,7 +186,28 @@
         error = ''; await sync();
       } catch (err) { error = err.code === 'PGRST202' ? 'Hãy chạy group_photo.sql trên Supabase.' : err.message || 'Không lưu được ảnh.'; paint(); }
     };
-    el.addEventListener('click', e => {
+    el.addEventListener('click', async e => {
+      const group = groups.find(g => String(g.id) === selected);
+      if (group && e.target.closest('[data-invite-group]')) { inviteDialog(group, sync); return; }
+      if (group && e.target.closest('[data-leave-group]')) {
+        const note = group.createdBy === S.currentUser().id ? ' Nếu bạn là trưởng nhóm, vai trò sẽ chuyển cho một thành viên còn lại.' : '';
+        if (!confirm('Bạn muốn thoát nhóm ' + group.name + '?' + note)) return;
+        try {
+          await S.leaveGroup(group.id);
+          groups = groups.filter(g => String(g.id) !== selected);
+          selected = null; messages = []; signature = ''; error = ''; input.value = ''; paint(); await sync();
+          window.FUTA.chatUnread?.refresh();
+        } catch (err) { error = err.code === 'PGRST202' ? 'Hãy chạy group_leave.sql trên Supabase.' : err.message; paint(); }
+        return;
+      }
+      const kick = e.target.closest('[data-kick-member]');
+      if (group && kick) {
+        const id = kick.dataset.kickMember, name = S.getUser(id)?.name || id;
+        if (!confirm('Mời ' + name + ' ra khỏi nhóm?')) return;
+        try { await S.kickGroupMember(group.id, id); error = ''; await sync(); }
+        catch (err) { error = err.code === 'PGRST202' ? 'Hãy chạy group_leave.sql trên Supabase.' : err.message; paint(); }
+        return;
+      }
       if (e.target.closest('[data-group-photo]')) { photoInput.click(); return; }
       if (e.target.closest('[data-mention-all]')) { showAll(groups.find(g => String(g.id) === selected)); return; }
       if (e.target.closest('[data-rename-group]')) {
