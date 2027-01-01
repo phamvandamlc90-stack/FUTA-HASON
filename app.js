@@ -341,7 +341,7 @@
       </div>
       <div class="notif-list">
         ${directUnread.map(n => `<div class="notif-item unread" data-action="open-direct-notif" data-peer="${UI.esc(n.peerId)}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Chat 1-1 · ${UI.esc(S.getUser(n.peerId)?.name || n.peerId)}</strong><div class="text-xs muted">${n.count} tin nhắn chưa đọc</div></div></div>`).join("")}
-        ${groupUnread.map(n => `<div class="notif-item unread" data-action="open-group-notif" data-group="${n.groupId}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Nhóm · ${UI.esc(n.name)}</strong><div class="text-xs muted">${n.count} tin nhắn chưa đọc</div></div></div>`).join("")}
+        ${groupUnread.map(n => `<div class="notif-item unread" data-action="open-group-notif" data-group="${n.groupId}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Nhóm · ${UI.esc(n.name)}</strong><div class="text-xs muted">Tin mới nhất từ ${UI.esc(n.senderName || 'Thành viên')} · ${n.count} tin chưa đọc</div></div></div>`).join("")}
         ${
           notifs.length
             ? notifs
@@ -1021,7 +1021,7 @@
     renderSidebarNav(); renderNotifications();
     for (const item of e.detail.newItems || []) {
       const name = item.kind === 'direct' ? S.getUser(item.peerId)?.name || 'Thành viên' : item.name;
-      showToast(item.kind === 'direct' ? `Tin nhắn mới từ ${name}` : `Tin nhắn mới trong nhóm ${name}`);
+      showToast(item.kind === 'direct' ? `Tin nhắn mới từ ${name}` : `${item.senderName || 'Thành viên'} gửi tin trong nhóm ${name}`);
     }
   });
   hydrateStaticIcons();
