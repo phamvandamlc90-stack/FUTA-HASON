@@ -29,3 +29,15 @@
 .chat-tools button:hover, .chat-file-link:hover, .chat-recall:hover { text-decoration:underline; }
 .chat-file-status { font-size:12px; color:#64748b; overflow-wrap:anywhere; }
 .chat-image-preview { display:block; max-width:min(260px, 100%); max-height:220px; object-fit:contain; border-radius:8px; margin-top:6px; }
+.screen-capture-menu { position:relative; display:inline-flex; align-items:center; }
+.screen-capture-icon { display:inline-grid; place-items:center; width:21px; height:21px; border:2px dashed currentColor; border-radius:4px; font-weight:700; }
+.screen-capture-options { position:absolute; bottom:100%; left:0; z-index:12; padding:5px; background:white; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 5px 16px #0f172a22; min-width:185px; }
+.screen-capture-options[hidden] { display:none !important; }
+.screen-capture-options button { display:block; width:100%; text-align:left; padding:8px; white-space:nowrap; }
+.screen-crop-overlay { position:fixed; inset:0; z-index:250; background:rgba(15,23,42,.88); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:12px; }
+.screen-crop-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:white; font-weight:600; }
+.screen-crop-head button { border:1px solid #cbd5e1; border-radius:7px; background:white; color:#1e293b; padding:7px 12px; cursor:pointer; }
+.screen-crop-head button:disabled { opacity:.5; cursor:default; }
+.screen-crop-frame { position:relative; max-width:100%; }
+.screen-crop-frame canvas { display:block; max-width:100%; max-height:75vh; width:auto; height:auto; cursor:crosshair; touch-action:none; }
+.screen-crop-box { position:absolute; display:none; pointer-events:none; border:2px solid #38bdf8; background:#38bdf822; }

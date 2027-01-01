@@ -8,6 +8,53 @@
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+  async function captureScreen() {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    try {
+      const video = document.createElement('video'); video.srcObject = stream; video.muted = true;
+      await video.play();
+      const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      return canvas;
+    } finally { stream.getTracks().forEach(t => t.stop()); }
+  }
+  function cropScreen(source) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div'); overlay.className = 'screen-crop-overlay';
+      overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', 'Chọn vùng chụp màn hình');
+      overlay.innerHTML = '<div class="screen-crop-head">Kéo chuột để chọn vùng ảnh <button type="button" data-crop-cancel>Hủy</button><button type="button" data-crop-confirm disabled>Dùng ảnh</button></div><div class="screen-crop-frame"><canvas></canvas><div class="screen-crop-box"></div></div>';
+      const frame = overlay.querySelector('.screen-crop-frame'), canvas = frame.querySelector('canvas'), box = frame.querySelector('.screen-crop-box');
+      canvas.width = source.width; canvas.height = source.height; canvas.getContext('2d').drawImage(source, 0, 0);
+      const confirm = overlay.querySelector('[data-crop-confirm]');
+      let start = null, selection = null;
+      const point = e => {
+        const r = canvas.getBoundingClientRect();
+        return { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+      };
+      canvas.onpointerdown = e => { start = point(e); selection = null; confirm.disabled = true; canvas.setPointerCapture(e.pointerId); box.style.display = 'none'; };
+      canvas.onpointermove = e => {
+        if (!start) return;
+        const p = point(e), x = Math.min(start.x, p.x), y = Math.min(start.y, p.y), w = Math.abs(p.x-start.x), h = Math.abs(p.y-start.y);
+        selection = { x, y, w, h };
+        Object.assign(box.style, { display: 'block', left: x+'px', top: y+'px', width: w+'px', height: h+'px' });
+      };
+      canvas.onpointerup = () => { start = null; confirm.disabled = !selection || selection.w < 4 || selection.h < 4; };
+      canvas.onpointercancel = () => { start = null; confirm.disabled = true; };
+      const finish = value => { document.removeEventListener('keydown', key); overlay.remove(); resolve(value); };
+      const key = e => { if (e.key === 'Escape') finish(null); };
+      overlay.querySelector('[data-crop-cancel]').onclick = () => finish(null);
+      confirm.onclick = () => {
+        if (!selection) return;
+        const r = canvas.getBoundingClientRect(), sx = source.width/r.width, sy = source.height/r.height;
+        const out = document.createElement('canvas'); out.width = Math.max(1, Math.round(selection.w*sx)); out.height = Math.max(1, Math.round(selection.h*sy));
+        out.getContext('2d').drawImage(source, selection.x*sx, selection.y*sy, selection.w*sx, selection.h*sy, 0, 0, out.width, out.height);
+        finish(out);
+      };
+      document.body.append(overlay); document.addEventListener('keydown', key); overlay.querySelector('[data-crop-cancel]').focus();
+    });
+  }
+  const canvasBlob = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   function message(m, kind, me) {
     if (m.recalled) return '<em>Đã thu hồi tin nhắn</em>';
     const body = m.file && m.body === '[Tệp đính kèm]' ? '' : `<div>${UI.esc(m.body)}</div>`;
@@ -19,9 +66,9 @@
     if (!form || mounted.has(form)) return;
     const bar = document.createElement('div');
     bar.className = 'chat-tools';
-    bar.innerHTML = '<button type="button" data-pick>📎 Gửi tệp</button><button type="button" data-screen>▣ Chụp màn hình</button><input type="file" hidden><span class="chat-file-status" role="status"></span><button type="button" data-clear hidden>Bỏ tệp</button>';
+    bar.innerHTML = '<button type="button" data-pick>📎 Gửi tệp</button><div class="screen-capture-menu"><button type="button" data-screen title="Chụp vùng chọn" aria-label="Chụp vùng chọn"><span class="screen-capture-icon">Z</span></button><button type="button" data-screen-menu aria-expanded="false" aria-label="Chọn chế độ chụp">▾</button><div class="screen-capture-options" hidden><button type="button" data-capture-mode="region">Chụp vùng chọn</button><button type="button" data-capture-mode="full">Chụp toàn màn hình đã chọn</button></div></div><input type="file" hidden><span class="chat-file-status" role="status"></span><button type="button" data-clear hidden>Bỏ tệp</button>';
     form.before(bar);
-    const input = bar.querySelector('input'), status = bar.querySelector('span'), clear = bar.querySelector('[data-clear]');
+    const input = bar.querySelector('input'), status = bar.querySelector('.chat-file-status'), clear = bar.querySelector('[data-clear]');
     let pending = null, target = null, sending = false;
     function reset() { pending = null; target = null; input.value = ''; status.textContent = ''; clear.hidden = true; }
     function stage(file) {
@@ -37,22 +84,24 @@
       if (file) { e.preventDefault(); stage(file); }
     });
     clear.onclick = reset;
-    bar.querySelector('[data-screen]').onclick = async () => {
+    const menuButton = bar.querySelector('[data-screen-menu]'), options = bar.querySelector('.screen-capture-options');
+    menuButton.onclick = () => { options.hidden = !options.hidden; menuButton.setAttribute('aria-expanded', String(!options.hidden)); };
+    async function takeScreen(mode) {
+      options.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
       if (!getTarget()) { status.textContent = 'Hãy chọn cuộc trò chuyện trước.'; return; }
       if (!navigator.mediaDevices?.getDisplayMedia) { status.textContent = 'Trình duyệt không hỗ trợ chụp màn hình. Hãy gửi ảnh bằng nút Gửi tệp.'; return; }
-      let stream;
+      const captureTarget = String(getTarget());
       try {
-        stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        const video = document.createElement('video'); video.srcObject = stream; video.muted = true;
-        await video.play();
-        const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        let canvas = await captureScreen();
+        if (mode === 'region') canvas = await cropScreen(canvas);
+        if (!canvas || String(getTarget()) !== captureTarget) return;
+        const blob = await canvasBlob(canvas);
         if (!blob) throw new Error('Không tạo được ảnh.');
         stage(new File([blob], 'anh-man-hinh-' + Date.now() + '.png', { type: 'image/png' }));
       } catch (_) { status.textContent = 'Đã hủy hoặc không chụp được màn hình.'; }
-      finally { stream?.getTracks().forEach(t => t.stop()); }
-    };
+    }
+    bar.querySelector('[data-screen]').onclick = () => takeScreen('region');
+    bar.querySelectorAll('[data-capture-mode]').forEach(button => { button.onclick = () => takeScreen(button.dataset.captureMode); });
     form.addEventListener('submit', async e => {
       if (!pending) return;
       e.preventDefault(); e.stopImmediatePropagation();

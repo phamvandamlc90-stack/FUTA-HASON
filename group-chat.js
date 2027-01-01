@@ -26,7 +26,7 @@
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
     document.getElementById('groupMembers').textContent = group ? (group.members || []).map(id => S.getUser(id)?.name || id).join(' · ') : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
-    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
+    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
     document.querySelector('#groupSend button').disabled = !group;
     document.getElementById('groupError').textContent = error;
@@ -65,6 +65,15 @@
     el.querySelector('#groupNew').onclick = () => form.classList.toggle('hidden');
     el.querySelector('#groupCancel').onclick = () => { form.reset(); form.classList.add('hidden'); };
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-rename-group]')) {
+        const group = groups.find(g => String(g.id) === selected);
+        if (!group) return;
+        const name = prompt('Nhập tên nhóm mới (tối đa 120 ký tự)', group.name)?.trim();
+        if (!name || name === group.name) return;
+        if (name.length > 120) { error = 'Tên nhóm tối đa 120 ký tự.'; paint(); return; }
+        S.renameGroup(group.id, name).then(() => sync()).catch(err => { error = err.code === 'PGRST202' ? 'Hãy chạy group_rename.sql trên Supabase.' : err.message; paint(); });
+        return;
+      }
       const btn = e.target.closest('[data-group-id]');
       if (!btn) return;
       selected = btn.dataset.groupId; messages = []; signature = ''; error = '';

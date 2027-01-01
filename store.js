@@ -829,6 +829,7 @@
     chatFileGet: (id) => rpc('fhs_chat_file_get', { p_token: state.sessionToken, p_file: Number(id) }),
     chatRecall: (kind, id) => rpc('fhs_chat_recall', { p_token: state.sessionToken, p_kind: kind, p_id: Number(id) }),
     dissolveGroup: (id) => rpc('fhs_group_dissolve', { p_token: state.sessionToken, p_group: Number(id) }),
+    renameGroup: (id, name) => rpc('fhs_group_rename', { p_token: state.sessionToken, p_group: Number(id), p_name: name }),
     syncGroupChat: async (group) => {
       const result = await rpc('fhs_group_sync', { p_token: state.sessionToken, p_group: group ? Number(group) : null });
       if (group) result.messages = (result.groups || []).some(g => String(g.id) === String(group))
