@@ -41,6 +41,7 @@
       const box = document.getElementById('dmMessages');
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
       box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}">${window.FUTA.chatTools.message(m, 'direct', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      window.FUTA.chatTools.hydrateImages(box);
       if (atBottom || !lastMessages) box.scrollTop = box.scrollHeight;
       lastMessages = signature;
     }

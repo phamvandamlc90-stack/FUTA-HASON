@@ -1,6 +1,58 @@
 (function () {
   const S = window.FUTA.store, UI = window.FUTA.ui;
   const mounted = new WeakMap();
+  const imageCache = new Map();
+  let cacheOwner = S.currentUser()?.id || null;
+  S.subscribe(() => {
+    const id = S.currentUser()?.id || null;
+    if (id === cacheOwner) return;
+    cacheOwner = id;
+    for (const entry of imageCache.values()) entry.then(url => URL.revokeObjectURL(url)).catch(() => {});
+    imageCache.clear();
+    document.querySelector('.chat-lightbox')?.remove();
+  });
+  function imageUrl(id) {
+    if (!imageCache.has(id)) {
+      const entry = S.chatFileGet(id).then(file => {
+        if (!/^image\/(png|jpeg|gif|webp)$/i.test(file.mime)) throw new Error('Định dạng ảnh không hỗ trợ.');
+        const bytes = Uint8Array.from(atob(file.data), c => c.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: file.mime }));
+      }).catch(err => { imageCache.delete(id); throw err; });
+      imageCache.set(id, entry);
+      if (imageCache.size > 30) {
+        const oldest = imageCache.keys().next().value;
+        if (oldest !== id) { imageCache.get(oldest).then(url => URL.revokeObjectURL(url)).catch(() => {}); imageCache.delete(oldest); }
+      }
+    }
+    return imageCache.get(id);
+  }
+  const thumbObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) { thumbObserver.unobserve(entry.target); loadThumb(entry.target); }
+  }, { rootMargin: '100px' }) : null;
+  function loadThumb(img) {
+    imageUrl(img.dataset.chatThumb).then(url => { if (img.isConnected) img.src = url; }).catch(() => { img.alt = 'Không tải được ảnh'; });
+  }
+  function hydrateImages(container) {
+    container.querySelectorAll('[data-chat-thumb]').forEach(img => thumbObserver ? thumbObserver.observe(img) : loadThumb(img));
+  }
+  async function openImage(id, trigger) {
+    const url = await imageUrl(id);
+    document.querySelector('.chat-lightbox')?.remove();
+    const modal = document.createElement('div'); modal.className = 'chat-lightbox';
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-label', 'Xem ảnh');
+    modal.innerHTML = '<div class="chat-lightbox-tools"><button type="button" data-zoom-out aria-label="Thu nhỏ">−</button><button type="button" data-zoom-fit>100%</button><button type="button" data-zoom-in aria-label="Phóng to">+</button><button type="button" data-lightbox-close aria-label="Đóng">×</button></div><div class="chat-lightbox-view"><img alt="Ảnh trong cuộc trò chuyện"></div>';
+    const img = modal.querySelector('img'), view = modal.querySelector('.chat-lightbox-view'); img.src = url;
+    let zoom = 1;
+    const apply = () => { img.style.width = zoom === 1 ? '' : (zoom * 100) + '%'; img.classList.toggle('zoomed', zoom > 1); modal.querySelector('[data-zoom-fit]').textContent = Math.round(zoom*100)+'%'; };
+    const close = () => { document.removeEventListener('keydown', key); modal.remove(); if (trigger.isConnected) trigger.focus(); };
+    const key = e => { if (e.key === 'Escape') close(); else if (e.key === '+' || e.key === '=') { zoom = Math.min(4, zoom+.5); apply(); } else if (e.key === '-') { zoom = Math.max(1, zoom-.5); apply(); } };
+    modal.querySelector('[data-lightbox-close]').onclick = close;
+    modal.querySelector('[data-zoom-in]').onclick = () => { zoom = Math.min(4, zoom+.5); apply(); };
+    modal.querySelector('[data-zoom-out]').onclick = () => { zoom = Math.max(1, zoom-.5); apply(); };
+    modal.querySelector('[data-zoom-fit]').onclick = () => { zoom = 1; apply(); };
+    modal.onclick = e => { if (e.target === modal || e.target === view) close(); };
+    document.body.append(modal); document.addEventListener('keydown', key); modal.querySelector('[data-lightbox-close]').focus();
+  }
   const refreshChats = () => document.dispatchEvent(new Event('fhs-chat-refresh'));
   const readBase64 = file => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -58,7 +110,8 @@
   function message(m, kind, me) {
     if (m.recalled) return '<em>Đã thu hồi tin nhắn</em>';
     const body = m.file && m.body === '[Tệp đính kèm]' ? '' : `<div>${UI.esc(m.body)}</div>`;
-    const file = m.file ? `<button type="button" class="chat-file-link" data-chat-file="${m.file.id}">📎 ${UI.esc(m.file.name)} · Tải tệp</button>${/^image\/(png|jpeg|gif|webp)$/i.test(m.file.mime) ? `<button type="button" class="chat-recall" data-chat-preview="${m.file.id}">Xem ảnh</button>` : ''}` : '';
+    const isImage = m.file && /^image\/(png|jpeg|gif|webp)$/i.test(m.file.mime);
+    const file = isImage ? `<button type="button" class="chat-thumb" data-chat-preview="${m.file.id}" aria-label="Phóng to ${UI.esc(m.file.name)}"><img data-chat-thumb="${m.file.id}" alt="${UI.esc(m.file.name)}"></button>` : m.file ? `<button type="button" class="chat-file-link" data-chat-file="${m.file.id}">📎 ${UI.esc(m.file.name)} · Tải tệp</button>` : '';
     const recall = m.senderId === me ? `<button type="button" class="chat-recall" data-chat-recall="${kind}:${m.id}">Thu hồi</button>` : '';
     return body + file + recall;
   }
@@ -123,14 +176,7 @@
     if (!file && !preview && !recall && !dissolve) return;
     try {
       if (preview) {
-        const existing = preview.parentElement.querySelector('.chat-image-preview');
-        if (existing) { existing.remove(); return; }
-        const result = await S.chatFileGet(preview.dataset.chatPreview);
-        if (!/^image\/(png|jpeg|gif|webp)$/i.test(result.mime)) return;
-        const bytes = Uint8Array.from(atob(result.data), c => c.charCodeAt(0));
-        const url = URL.createObjectURL(new Blob([bytes], { type: result.mime }));
-        const img = document.createElement('img'); img.className = 'chat-image-preview'; img.alt = result.name;
-        img.onload = img.onerror = () => URL.revokeObjectURL(url); img.src = url; preview.after(img);
+        await openImage(preview.dataset.chatPreview, preview);
       } else if (file) {
         const result = await S.chatFileGet(file.dataset.chatFile);
         const bytes = Uint8Array.from(atob(result.data), c => c.charCodeAt(0));
@@ -146,5 +192,5 @@
       }
     } catch (err) { alert(err.message || 'Thao tác thất bại.'); }
   });
-  window.FUTA.chatTools = { mount, message, refresh: form => mounted.get(form)?.() };
+  window.FUTA.chatTools = { mount, message, hydrateImages, refresh: form => mounted.get(form)?.() };
 })();

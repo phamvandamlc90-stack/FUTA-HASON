@@ -35,6 +35,7 @@
       const box = document.getElementById('groupMessages');
       const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
       box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><small>${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</small>${window.FUTA.chatTools.message(m, 'group', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      window.FUTA.chatTools.hydrateImages(box);
       if (bottom || !signature) box.scrollTop = box.scrollHeight;
       signature = next;
     }
