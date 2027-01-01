@@ -835,7 +835,13 @@
     markAllNotificationsRead,
     markNotificationRead,
     getDirectUnread: () => rpc('fhs_direct_unread', { p_token: state.sessionToken }),
-    getGroupUnread: () => rpc('fhs_group_unread', { p_token: state.sessionToken }),
+    getGroupUnread: async () => {
+      try { return await rpc('fhs_group_unread_mentions', { p_token: state.sessionToken }); }
+      catch (err) {
+        if (err.code !== 'PGRST202') throw err;
+        return rpc('fhs_group_unread', { p_token: state.sessionToken });
+      }
+    },
     markDirectRead: (peer, id) => rpc('fhs_direct_read_mark', { p_token: state.sessionToken, p_peer: peer, p_through: Number(id) }),
     clearDirectChat: peer => rpc('fhs_direct_clear', { p_token: state.sessionToken, p_peer: peer }),
     updateOwnProfile: async (phone, email, bio, photo = null) => {

@@ -1025,7 +1025,9 @@
     renderSidebarNav(); renderNotifications();
     for (const item of e.detail.newItems || []) {
       const name = item.kind === 'direct' ? S.getUser(item.peerId)?.name || 'Thành viên' : item.name;
-      showToast(item.kind === 'direct' ? `Tin nhắn mới từ ${name}` : `${item.senderName || 'Thành viên'} gửi tin trong nhóm ${name}`);
+      showToast(item.kind === 'direct' ? `Tin nhắn mới từ ${name}` : item.mentionId
+        ? `${item.senderName || 'Thành viên'} đã nhắc bạn trong nhóm ${name}`
+        : `${item.senderName || 'Thành viên'} gửi tin trong nhóm ${name}`);
     }
   });
   hydrateStaticIcons();

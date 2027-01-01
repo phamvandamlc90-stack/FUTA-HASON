@@ -67,8 +67,11 @@
     const me = S.currentUser();
     if (!me) return;
     window.FUTA.chatTools.refresh(document.getElementById('groupSend'));
-    const unread = new Map((window.FUTA.chatUnread?.groups() || []).map(n => [String(n.groupId), Number(n.count)]));
-    document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span>${unread.get(String(g.id)) ? `<span class="chat-unread-badge" aria-label="${unread.get(String(g.id))} tin chưa đọc">${unread.get(String(g.id)) > 99 ? '99+' : unread.get(String(g.id))}</span>` : ''}</button>`).join('') || '<p>Chưa có nhóm nào.</p>';
+    const unread = new Map((window.FUTA.chatUnread?.groups() || []).map(n => [String(n.groupId), n]));
+    document.getElementById('groupList').innerHTML = groups.map(g => {
+      const item = unread.get(String(g.id)), count = Number(item?.count || 0);
+      return `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button>`;
+    }).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
     document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button></span>`).join('') : '';

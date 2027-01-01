@@ -84,3 +84,4 @@
 .group-mention-list.hidden { display:none !important; }
 .group-mention-list button { display:block; width:100%; text-align:left; border:0; border-radius:6px; padding:8px 10px; background:transparent; color:#1e293b; cursor:pointer; }
 .group-mention-list button.selected, .group-mention-list button:hover { background:#e2e8f0; }
+.mention-badge { display:inline-block; margin-top:4px; color:#b45309 !important; font-weight:700; }
