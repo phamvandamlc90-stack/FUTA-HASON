@@ -286,7 +286,7 @@
       .map((it) => {
         if (it.section) return `<div class="nav-section-label">${UI.esc(it.section)}</div>`;
         return `
-          <button class="nav-item ${uiState.activeView === it.id ? "active" : ""}" data-action="go-view" data-view="${it.id}" title="${UI.esc(it.label)}" aria-label="${UI.esc(it.label)}">
+          <button class="nav-item ${uiState.activeView === it.id ? "active" : ""}" data-action="go-view" data-view="${it.id}">
             <span class="nav-icon">${icon(it.icon, 18)}</span>
             <span>${UI.esc(it.label)}</span>
             ${it.badge != null ? `<span class="nav-badge ${it.badgeClass || ""}">${it.badge}</span>` : ""}
@@ -940,23 +940,9 @@
     renderModal();
   });
 
-  function setSidebarCollapsed(collapsed) {
-    document.body.classList.toggle("sidebar-collapsed", collapsed);
-    const button = document.getElementById("mobileMenuBtn");
-    button.setAttribute("aria-expanded", String(!collapsed));
-    button.title = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
-    button.setAttribute("aria-label", button.title);
-    try { localStorage.setItem("fhs_sidebar_collapsed", String(collapsed)); } catch (_) {}
-  }
-  try { setSidebarCollapsed(localStorage.getItem("fhs_sidebar_collapsed") === "true"); }
-  catch (_) { setSidebarCollapsed(false); }
   document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-    if (window.matchMedia("(max-width: 920px)").matches) {
-      document.getElementById("sidebar").classList.add("open");
-      document.getElementById("sidebarBackdrop").classList.add("open");
-    } else {
-      setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
-    }
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebarBackdrop").classList.add("open");
   });
 
   document.getElementById("sidebarCloseBtn").addEventListener("click", closeMobileSidebar);
