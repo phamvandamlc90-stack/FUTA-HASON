@@ -29,7 +29,7 @@
   function avatarHtml(userId, sizeClass) {
     const u = typeof userId === "object" ? userId : S.getUser(userId);
     if (!u) return `<span class="avatar ${sizeClass || ""}" style="background:#94a3b8">?</span>`;
-    return `<span class="avatar ${sizeClass || ""}" style="background:${u.color}" title="${esc(u.name)} — ${esc(u.role)}">${esc(u.initials)}</span>`;
+    return `<span class="avatar ${sizeClass || ""}" style="background:${u.color}" title="${esc(u.name)} — ${esc(u.role)}">${window.FUTA.chatProfile ? window.FUTA.chatProfile.portrait(u) : esc(u.initials)}</span>`;
   }
 
   function avatarStack(userIds, maxShow) {

@@ -838,9 +838,11 @@
     getGroupUnread: () => rpc('fhs_group_unread', { p_token: state.sessionToken }),
     markDirectRead: (peer, id) => rpc('fhs_direct_read_mark', { p_token: state.sessionToken, p_peer: peer, p_through: Number(id) }),
     clearDirectChat: peer => rpc('fhs_direct_clear', { p_token: state.sessionToken, p_peer: peer }),
-    updateOwnProfile: async (phone, email, bio) => {
+    updateOwnProfile: async (phone, email, bio, photo = null) => {
       try {
-        await rpc('fhs_own_profile_update', { p_token: state.sessionToken, p_phone: phone, p_work_email: email, p_bio: bio });
+        const params = { p_token: state.sessionToken, p_phone: phone, p_work_email: email, p_bio: bio };
+        if (photo === null) await rpc('fhs_own_profile_update', params);
+        else await rpc('fhs_own_profile_photo_update', { ...params, p_photo: photo });
         await refresh(true); return { ok: true };
       } catch (err) { return { ok: false, error: err.message }; }
     },
