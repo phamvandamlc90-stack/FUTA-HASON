@@ -457,6 +457,7 @@
 
   function navigate(view) {
     uiState.activeView = view;
+    if (view === "org") S.loadOrgManagers(true);
     uiState.notifOpen = false;
     closeMobileSidebar();
     renderAll();
@@ -646,7 +647,13 @@
   });
 
   // Change Events
-  document.addEventListener("change", (e) => {
+  document.addEventListener("change", async (e) => {
+    if (e.target.dataset.orgGroup) {
+      const result = await S.setOrgManager(e.target.dataset.orgGroup, e.target.value);
+      showToast(result.ok ? "Đã lưu người quản lý." : result.error, result.ok ? "success" : "error");
+      if (!result.ok) renderMain();
+      return;
+    }
     if (e.target.id === "toggleSelfRegister") {
       S.setAllowSelfRegister(e.target.checked);
       showToast(e.target.checked ? "Đã bật tự đăng ký tài khoản." : "Đã tắt tự đăng ký tài khoản.");

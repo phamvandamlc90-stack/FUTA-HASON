@@ -469,6 +469,19 @@
     const users = S.getUsers();
     const admin = S.isAdmin();
 
+    S.loadOrgManagers();
+    const { managers, error, loaded } = S.getOrgManagers();
+    const managerPicker = (group, deptId = null) => {
+      const eligible = users.filter(u => u.status === 'active' && (deptId
+        ? u.tier === 1 || (u.tier === 2 && u.deptId === deptId)
+        : u.tier === 1));
+      const selected = S.getUser(managers[group]);
+      if (!loaded) return `<span class="text-sm muted">${UI.esc(error || 'Đang tải người quản lý...')}</span>`;
+      if (!admin) return `<strong>${UI.esc(selected?.name || 'Chưa phân công')}</strong>`;
+      return `<select class="select" aria-label="Người quản lý ${UI.esc(deptId || 'công ty')}" data-org-group="${UI.esc(group)}">
+        <option value="">Chưa phân công</option>${eligible.map(u => `<option value="${UI.esc(u.id)}" ${managers[group] === u.id ? 'selected' : ''}>${UI.esc(u.name)} · Cấp ${u.tier}</option>`).join('')}</select>`;
+    };
+
     return `
       <div class="card mb-20">
         <div class="card-header">
@@ -499,6 +512,13 @@
         </div>
       </div>
 
+      <div class="card mb-20">
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Người phụ trách cấp 1 · Công ty</label>
+            ${managerPicker('company')}
+          </div>
+        </div>
+      </div>
       <!-- Projects Management -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 12px">
         <h3 style="margin:0;font-size:15px;font-weight:750;color:var(--navy)">Danh sách dự án (${projects.length})</h3>
@@ -546,7 +566,6 @@
             const dTasks = allTasks.filter((t) => t.deptId === d.id);
             const m = S.computeMetrics(dTasks);
             const members = users.filter((u) => u.deptId === d.id);
-            const head = members.find((u) => u.tier === 2);
             return `
               <div class="dept-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -560,12 +579,9 @@
                   </div>
                 </div>
                 <div class="text-sm muted" style="min-height:34px">${UI.esc(d.desc || "Phòng ban trực thuộc FUTA Hà Sơn")}</div>
-                <div style="padding:9px 10px;background:var(--surface-alt);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
-                  <div>
-                    <div class="text-xs muted">Trưởng bộ phận</div>
-                    <div class="text-sm" style="font-weight:600">${UI.esc(head ? head.name : "Chưa phân công")}</div>
-                  </div>
-                  <span class="badge" style="background:#fff;border-color:var(--border);color:var(--navy-2)">${members.length} nhân sự</span>
+                <div style="padding:9px 10px;background:var(--surface-alt);border-radius:8px;display:grid;gap:6px">
+                  <div class="text-xs muted">Người quản lý bộ phận · ${members.length} nhân sự</div>
+                  ${managerPicker('dept:' + d.id, d.id)}
                 </div>
                 ${UI.progressBar(m.avgProgress, m.overdue > 0 ? "overdue" : "progress")}
                 <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">

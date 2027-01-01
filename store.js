@@ -18,6 +18,32 @@
     tasks: [],
     notifications: []
   };
+  let orgManagers = null;
+  let orgManagersLoading = false;
+  let orgManagersError = '';
+  async function loadOrgManagers(force = false) {
+    if (!state.sessionToken || orgManagersLoading || (!force && (orgManagers !== null || orgManagersError))) return;
+    if (force) orgManagersError = '';
+    const token = state.sessionToken;
+    orgManagersLoading = true;
+    try {
+      const result = await rpc('fhs_org_manager_list', { p_token: token });
+      if (token === state.sessionToken) orgManagers = result || {};
+    } catch (err) {
+      if (token === state.sessionToken) orgManagersError = err.code === 'PGRST202' ? 'Hãy chạy organization_managers.sql trên Supabase.' : err.message;
+    } finally {
+      orgManagersLoading = false;
+      if (token === state.sessionToken) emit();
+    }
+  }
+  async function setOrgManager(group, manager) {
+    try {
+      await rpc('fhs_org_manager_set', { p_token: state.sessionToken, p_group: group, p_manager: manager || '' });
+      orgManagers = Object.assign({}, orgManagers || {}, { [group]: manager || '' });
+      emit();
+      return { ok: true };
+    } catch (err) { return { ok: false, error: err.message }; }
+  }
 
   let syncTimer = null;
 
@@ -276,6 +302,8 @@
   }
 
   async function logout() {
+    orgManagers = null;
+    orgManagersError = '';
     const oldToken = state.sessionToken;
     saveToken(null);
     state.currentUser = null;
@@ -739,6 +767,9 @@
 
   window.FUTA = window.FUTA || {};
   window.FUTA.store = {
+    loadOrgManagers,
+    setOrgManager,
+    getOrgManagers: () => ({ managers: orgManagers || {}, error: orgManagersError, loaded: orgManagers !== null }),
     getState: () => state,
     subscribe,
     initCloud,
