@@ -473,7 +473,7 @@
 
   function hydrateStaticIcons() {
     document.getElementById("sidebarCloseBtn").innerHTML = icon("close", 18);
-    document.getElementById("mobileMenuBtn").innerHTML = icon("menu", 19);
+    document.getElementById("mobileMenuBtn").innerHTML = `${icon("menu", 19)}<span class="sidebar-toggle-label">${document.body.classList.contains("sidebar-collapsed") ? "Mở rộng" : "Thu gọn"}</span>`;
     document.getElementById("globalSearchIcon").innerHTML = icon("search", 15);
     document.getElementById("syncIcon").innerHTML = icon("refresh", 17);
     document.getElementById("notifIcon").innerHTML = icon("bell", 18);
@@ -942,6 +942,8 @@
     button.setAttribute("aria-expanded", String(!collapsed));
     button.title = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
     button.setAttribute("aria-label", button.title);
+    const label = button.querySelector(".sidebar-toggle-label");
+    if (label) label.textContent = collapsed ? "Mở rộng" : "Thu gọn";
     try { localStorage.setItem("fhs_sidebar_collapsed", String(collapsed)); } catch (_) {}
   }
   try { setSidebarCollapsed(localStorage.getItem("fhs_sidebar_collapsed") === "true"); }
