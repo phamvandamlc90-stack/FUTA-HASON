@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUTA HÀ SƠN — Hệ thống Quản trị &amp; Điều hành Công việc Tập trung</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Authentication / First-time Admin Setup Screen -->
+  <div id="authScreen" class="auth-screen hidden"></div>
+
+  <!-- Main Authenticated App Shell -->
+  <div id="app" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar" aria-label="Điều hướng chính">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="9" fill="#F15A24"/>
+            <path d="M9 11h18v3.6H13.4v4.2h11.4v3.4H13.4V27H9V11z" fill="#fff"/>
+            <circle cx="25.5" cy="24.5" r="2.7" fill="#FFD166"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">FUTA HÀ SƠN</div>
+          <div class="brand-subtitle">Điều hành Công việc</div>
+        </div>
+        <button id="sidebarCloseBtn" class="icon-btn sidebar-close-btn" title="Đóng menu" aria-label="Đóng menu"></button>
+      </div>
+
+      <!-- Current Logged-in User Profile Card -->
+      <div class="role-card" id="roleCard"></div>
+
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-footer-btn" id="openRoadmapBtn" type="button">
+          <span class="footer-btn-icon" id="roadmapIcon"></span>
+          <span>Lộ trình triển khai (5 GĐ)</span>
+        </button>
+        <button class="sidebar-footer-btn" id="changePwdBtn" type="button">
+          <span class="footer-btn-icon" id="changePwdIcon"></span>
+          <span>Đổi mật khẩu</span>
+        </button>
+        <button class="sidebar-footer-btn" id="logoutBtn" type="button" style="color:#fca5a5">
+          <span class="footer-btn-icon" id="logoutIcon"></span>
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" title="Mở menu" aria-label="Mở menu"></button>
+          <div class="page-heading">
+            <h1 id="pageTitle" class="page-title">Tổng quan điều hành</h1>
+            <p id="pageSubtitle" class="page-subtitle">Giám sát toàn diện hoạt động các phòng ban theo thời gian thực</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search-wrap">
+            <span class="search-icon" id="globalSearchIcon"></span>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="global-search"
+              placeholder="Tìm mã việc, tên nhiệm vụ, nhân sự..."
+              autocomplete="off"
+            />
+          </div>
+
+          <button id="notifBtn" class="icon-btn notif-btn" title="Thông báo & cảnh báo" aria-label="Thông báo">
+            <span id="notifIcon"></span>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
+          </button>
+
+          <button id="quickCreateBtn" class="btn btn-primary">
+            <span id="quickCreateIcon"></span>
+            <span>Giao việc mới</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="overdueAlertBar" class="overdue-alert-bar hidden"></div>
+      <main id="mainContent" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- Notification Panel -->
+  <div id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Trung tâm thông báo"></div>
+
+  <!-- Task Detail Drawer -->
+  <div id="taskDrawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="taskDrawer" class="task-drawer hidden" role="dialog" aria-label="Chi tiết công việc"></aside>
+
+  <!-- Modal Host -->
+  <div id="modalBackdrop" class="modal-backdrop hidden"></div>
+  <div id="modalContainer" class="modal-container hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/views-dashboard.js"></script>
+  <script src="js/views-tasks.js"></script>
+  <script src="js/views-overdue-chat.js"></script>
+  <script src="js/views-reports-org.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
