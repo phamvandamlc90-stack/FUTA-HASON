@@ -28,8 +28,9 @@
     const online = new Set(presence.filter(p => p.online).map(p => p.userId));
     const users = S.getUsers().filter(u => u.id !== me.id && u.status === 'active')
       .sort((a,b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name, 'vi'));
+    const unread = new Map((window.FUTA.chatUnread?.direct() || []).map(n => [n.peerId, Number(n.count)]));
     document.getElementById('dmMembers').innerHTML = users.map(u => `<button type="button" class="dm-member ${peer === u.id ? 'selected' : ''}" data-dm-peer="${UI.esc(u.id)}">
-      <span class="dm-dot ${online.has(u.id) ? 'online' : ''}"></span><span><strong>${UI.esc(u.name)}</strong><small>${online.has(u.id) ? 'Online' : 'Offline'} · ${UI.esc(u.role)}</small></span></button>`).join('') || '<p>Chưa có thành viên khác.</p>';
+      <span class="dm-dot ${online.has(u.id) ? 'online' : ''}"></span><span><strong>${UI.esc(u.name)}</strong><small>${online.has(u.id) ? 'Online' : 'Offline'} · ${UI.esc(u.role)}</small></span>${unread.get(u.id) ? `<span class="chat-unread-badge" aria-label="${unread.get(u.id)} tin chưa đọc">${unread.get(u.id) > 99 ? '99+' : unread.get(u.id)}</span>` : ''}</button>`).join('') || '<p>Chưa có thành viên khác.</p>';
     const selected = users.find(u => u.id === peer);
     document.getElementById('dmHeading').textContent = selected ? selected.name : 'Chọn thành viên để chat 1-1';
     const input = document.getElementById('dmInput');
@@ -102,6 +103,7 @@
   });
   setInterval(sync, 15000);
   document.addEventListener('fhs-chat-refresh', sync);
+  document.addEventListener('fhs-unread-change', paint);
   S.subscribe(() => { if ((S.currentUser()?.id || null) !== owner) sync(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   function select(peerId) {

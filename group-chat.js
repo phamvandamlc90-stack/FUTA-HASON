@@ -21,7 +21,8 @@
     const me = S.currentUser();
     if (!me) return;
     window.FUTA.chatTools.refresh(document.getElementById('groupSend'));
-    document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span></button>`).join('') || '<p>Chưa có nhóm nào.</p>';
+    const unread = new Map((window.FUTA.chatUnread?.groups() || []).map(n => [String(n.groupId), Number(n.count)]));
+    document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span>${unread.get(String(g.id)) ? `<span class="chat-unread-badge" aria-label="${unread.get(String(g.id))} tin chưa đọc">${unread.get(String(g.id)) > 99 ? '99+' : unread.get(String(g.id))}</span>` : ''}</button>`).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
     document.getElementById('groupMembers').textContent = group ? (group.members || []).map(id => S.getUser(id)?.name || id).join(' · ') : '';
@@ -109,6 +110,7 @@
   }
   setInterval(sync, 15000);
   document.addEventListener('fhs-chat-refresh', sync);
+  document.addEventListener('fhs-unread-change', paint);
   function select(groupId) {
     if (!root()) return;
     selected = String(groupId); messages = []; signature = ''; error = '';
