@@ -347,7 +347,7 @@
               <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
                 <div>
                   <div style="font-weight:700;color:var(--navy)">Cấu hình đăng ký &amp; bảo mật tài khoản</div>
-                  <div class="text-sm muted">Mật khẩu được mã hóa SHA-256 kèm salt ngẫu nhiên trên từng tài khoản.</div>
+                  <div class="text-sm muted">Dữ liệu đồng bộ tập trung trên <strong>Supabase PostgreSQL</strong>. Mật khẩu mã hóa <strong>bcrypt</strong> trên máy chủ.</div>
                 </div>
                 <div class="inline-flex" style="flex-wrap:wrap;gap:14px">
                   <label class="inline-flex text-sm" style="cursor:pointer;font-weight:600">
@@ -449,11 +449,10 @@
               <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
                 <div>
                   <div style="font-weight:700;color:#991b1b">Vùng thao tác dữ liệu (Quản trị viên)</div>
-                  <div class="text-xs muted">Xóa sạch công việc/dự án hoặc đặt lại toàn bộ hệ thống về trạng thái chưa có tài khoản.</div>
+                  <div class="text-xs muted">Xóa toàn bộ công việc, dự án và thông báo trên cơ sở dữ liệu (giữ nguyên tài khoản &amp; phòng ban).</div>
                 </div>
                 <div class="inline-flex">
-                  <button class="btn btn-xs btn-danger-soft" data-action="clear-work-data">Xóa tất cả công việc &amp; dự án</button>
-                  <button class="btn btn-xs btn-danger" data-action="factory-reset">Xóa toàn bộ hệ thống (cả tài khoản)</button>
+                  <button class="btn btn-xs btn-danger" data-action="clear-work-data">Xóa tất cả công việc &amp; dự án</button>
                 </div>
               </div>
             </div>

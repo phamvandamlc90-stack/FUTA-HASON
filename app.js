@@ -89,7 +89,22 @@
   function renderAuthScreen() {
     const authEl = document.getElementById("authScreen");
     const appEl = document.getElementById("app");
+    const st = S.getState();
     const user = S.currentUser();
+
+    if (st.loading) {
+      appEl.classList.add("hidden");
+      authEl.classList.remove("hidden");
+      authEl.innerHTML = `
+        <div style="text-align:center;color:#fff;padding:40px">
+          <div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.2);border-top-color:#f15a24;border-radius:99px;margin:0 auto 16px;animation:spin 0.8s linear infinite"></div>
+          <div style="font-size:17px;font-weight:700">Đang kết nối hệ thống FUTA Hà Sơn...</div>
+          <div style="font-size:12.5px;color:#94a3b8;margin-top:6px">Đang đồng bộ dữ liệu đám mây</div>
+        </div>
+        <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+      `;
+      return false;
+    }
 
     if (user) {
       authEl.classList.add("hidden");
@@ -100,9 +115,10 @@
     appEl.classList.add("hidden");
     authEl.classList.remove("hidden");
 
-    const allowSelfReg = S.getState().allowSelfRegister !== false;
+    const allowSelfReg = st.allowSelfRegister !== false;
     const departments = S.getDepartments();
     const tab = uiState.authTab === "register" && allowSelfReg ? "register" : "login";
+    const errMsg = uiState.authError || st.cloudError;
 
     const formHtml = `
         <div style="margin-bottom:16px">
@@ -115,7 +131,7 @@
           ${allowSelfReg ? `<button type="button" class="auth-tab ${tab === "register" ? "active" : ""}" data-action="auth-tab" data-tab="register">Đăng ký tài khoản</button>` : ""}
         </div>
 
-        ${uiState.authError ? `<div class="auth-error">${UI.esc(uiState.authError)}</div>` : ""}
+        ${errMsg ? `<div class="auth-error">${UI.esc(errMsg)}</div>` : ""}
 
         ${
           tab === "login"
@@ -209,7 +225,7 @@
         <div class="auth-form-pane">
           ${formHtml}
           <div class="auth-note">
-            <strong>Lưu ý bảo mật dữ liệu:</strong> Mật khẩu được băm bằng SHA-256 + salt ngẫu nhiên. Phiên bản hiện tại lưu trữ trên trình duyệt (<code>localStorage</code>) — để đồng bộ tài khoản và công việc chung giữa nhiều thiết bị/nhân viên, cần kết nối thêm máy chủ cơ sở dữ liệu (như Supabase/PostgreSQL).
+            <strong>Đồng bộ trực tuyến:</strong> Tài khoản, mật khẩu và toàn bộ công việc được lưu bảo mật trên máy chủ <strong>Supabase PostgreSQL</strong> (mã hóa bcrypt). Mọi nhân viên dùng chung 1 hệ thống trên máy tính và điện thoại.
           </div>
         </div>
       </div>
@@ -449,6 +465,7 @@
     document.getElementById("sidebarCloseBtn").innerHTML = icon("close", 18);
     document.getElementById("mobileMenuBtn").innerHTML = icon("menu", 19);
     document.getElementById("globalSearchIcon").innerHTML = icon("search", 15);
+    document.getElementById("syncIcon").innerHTML = icon("refresh", 17);
     document.getElementById("notifIcon").innerHTML = icon("bell", 18);
     document.getElementById("quickCreateIcon").innerHTML = icon("plus", 15);
     document.getElementById("roadmapIcon").innerHTML = icon("roadmap", 16);
@@ -457,7 +474,7 @@
   }
 
   // Click Event Delegation
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const actionEl = e.target.closest("[data-action]");
 
     if (uiState.notifOpen && !e.target.closest("#notifPanel") && !e.target.closest("#notifBtn")) {
@@ -541,35 +558,28 @@
       uiState.modalEditId = null;
       renderModal();
     } else if (action === "toggle-lock-user") {
-      const res = S.toggleAccountLock(actionEl.dataset.userId);
+      const res = await S.toggleAccountLock(actionEl.dataset.userId);
       showToast(res.ok ? "Đã cập nhật trạng thái tài khoản!" : res.error, res.ok ? "success" : "error");
     } else if (action === "delete-user") {
       if (confirm("Bạn có chắc chắn muốn xóa tài khoản này?")) {
-        const res = S.deleteAccount(actionEl.dataset.userId);
+        const res = await S.deleteAccount(actionEl.dataset.userId);
         showToast(res.ok ? "Đã xóa tài khoản!" : res.error, res.ok ? "warn" : "error");
       }
     } else if (action === "delete-project") {
       if (confirm("Xóa dự án này? Các công việc liên quan sẽ được giữ lại (không gắn dự án).")) {
-        const res = S.deleteProject(actionEl.dataset.projectId);
+        const res = await S.deleteProject(actionEl.dataset.projectId);
         showToast(res.ok ? "Đã xóa dự án." : res.error, res.ok ? "warn" : "error");
       }
     } else if (action === "delete-dept") {
       if (confirm("Bạn có chắc chắn muốn xóa phòng ban này?")) {
-        const res = S.deleteDepartment(actionEl.dataset.deptId);
+        const res = await S.deleteDepartment(actionEl.dataset.deptId);
         showToast(res.ok ? "Đã xóa phòng ban." : res.error, res.ok ? "warn" : "error");
       }
     } else if (action === "clear-work-data") {
       if (confirm("Xóa toàn bộ công việc, dự án và thông báo? (Giữ lại tài khoản người dùng & phòng ban)")) {
-        S.clearAllDataExceptAccounts();
+        await S.clearAllDataExceptAccounts();
         uiState.drawerTaskId = null;
         showToast("Đã xóa sạch công việc và dự án.", "warn");
-      }
-    } else if (action === "factory-reset") {
-      if (confirm("CẢNH BÁO: Xóa toàn bộ công việc, dự án, tài khoản phụ và đưa hệ thống về trạng thái sạch ban đầu (chỉ giữ tài khoản admin mặc định)?")) {
-        uiState.drawerTaskId = null;
-        uiState.modalType = null;
-        S.factoryResetEverything();
-        showToast("Đã đặt lại toàn bộ hệ thống!", "warn");
       }
     } else if (action === "confirm-task") {
       S.confirmTask(actionEl.dataset.taskId);
@@ -652,15 +662,22 @@
   });
 
   // Form Submissions
-  document.addEventListener("submit", (e) => {
+  document.addEventListener("submit", async (e) => {
     const form = e.target.closest("form[data-action]");
     if (!form) return;
     e.preventDefault();
     const action = form.dataset.action;
     const fd = new FormData(form);
+    const submitBtn = form.querySelector("button[type='submit']");
+    const prevBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+    if (submitBtn && ["auth-login", "auth-register", "submit-user-form", "submit-change-password", "submit-reset-password", "submit-project-form", "submit-dept-form"].includes(action)) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang xử lý...";
+    }
 
+    try {
     if (action === "auth-login") {
-      const res = S.login(fd.get("username"), fd.get("password"));
+      const res = await S.login(fd.get("username"), fd.get("password"));
       if (!res.ok) {
         uiState.authError = res.error;
         renderAuthScreen();
@@ -677,18 +694,13 @@
         renderAuthScreen();
         return;
       }
-      const res = S.createAccount(
-        {
-          name: fd.get("name"),
-          username: fd.get("username"),
-          password: pwd,
-          role: fd.get("role") || "Nhân viên thực hiện",
-          deptId: fd.get("deptId"),
-          tier: 3,
-          isAdmin: false
-        },
-        { autoLogin: true }
-      );
+      const res = await S.register({
+        name: fd.get("name"),
+        username: fd.get("username"),
+        password: pwd,
+        role: fd.get("role") || "Nhân viên thực hiện",
+        deptId: fd.get("deptId")
+      });
       if (!res.ok) {
         uiState.authError = res.error;
         renderAuthScreen();
@@ -700,7 +712,7 @@
     } else if (action === "submit-user-form") {
       const editId = form.dataset.editUserId;
       if (editId) {
-        const res = S.updateAccount(editId, {
+        const res = await S.updateAccount(editId, {
           name: fd.get("name"),
           role: fd.get("role"),
           tier: Number(fd.get("tier")),
@@ -712,7 +724,7 @@
         }
         showToast("Đã cập nhật thông tin tài khoản!");
       } else {
-        const res = S.createAccount({
+        const res = await S.createAccount({
           name: fd.get("name"),
           username: fd.get("username"),
           password: fd.get("password"),
@@ -724,7 +736,7 @@
           showToast(res.error, "error");
           return;
         }
-        showToast(`Đã tạo tài khoản "${res.user.username}" thành công!`);
+        showToast(`Đã tạo tài khoản "${res.user.username}" trên hệ thống!`);
       }
       uiState.modalType = null;
       uiState.modalEditId = null;
@@ -736,7 +748,7 @@
         showToast("Mật khẩu mới nhập lại không khớp!", "error");
         return;
       }
-      const res = S.changeOwnPassword(fd.get("currentPassword"), np);
+      const res = await S.changeOwnPassword(fd.get("currentPassword"), np);
       if (!res.ok) {
         showToast(res.error, "error");
         return;
@@ -751,7 +763,7 @@
         showToast("Mật khẩu nhập lại không khớp!", "error");
         return;
       }
-      const res = S.adminResetPassword(form.dataset.userId, np);
+      const res = await S.adminResetPassword(form.dataset.userId, np);
       if (!res.ok) {
         showToast(res.error, "error");
         return;
@@ -761,7 +773,7 @@
       renderModal();
       showToast("Đã đặt lại mật khẩu cho người dùng!");
     } else if (action === "submit-project-form") {
-      const res = S.addProject({
+      const res = await S.addProject({
         code: fd.get("code"),
         name: fd.get("name"),
         targetDate: fd.get("targetDate"),
@@ -775,7 +787,7 @@
       renderModal();
       showToast(`Đã tạo dự án "${res.project.code}"!`);
     } else if (action === "submit-dept-form") {
-      const res = S.addDepartment({
+      const res = await S.addDepartment({
         id: fd.get("id"),
         name: fd.get("name"),
         desc: fd.get("desc")
@@ -854,9 +866,20 @@
       S.saveDelayInfo(form.dataset.taskId, fd.get("delayCause"), fd.get("delayHandlingStatus"), fd.get("delayPlan"));
       showToast("Đã lưu nguyên nhân & phương án xử lý quá hạn!");
     }
+    } finally {
+      if (submitBtn && submitBtn.isConnected) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = prevBtnHtml;
+      }
+    }
   });
 
   // Static Controls
+  document.getElementById("syncBtn").addEventListener("click", async () => {
+    const res = await S.refresh(false);
+    showToast(res.ok ? "Đã đồng bộ dữ liệu mới nhất!" : res.error || "Không thể đồng bộ.", res.ok ? "success" : "error");
+  });
+
   document.getElementById("quickCreateBtn").addEventListener("click", () => {
     uiState.modalType = "task-form";
     uiState.modalEditId = null;
@@ -940,5 +963,5 @@
 
   S.subscribe(() => renderAll());
   hydrateStaticIcons();
-  renderAll();
+  S.initCloud();
 })();

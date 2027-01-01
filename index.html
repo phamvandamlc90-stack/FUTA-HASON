@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Authentication / First-time Admin Setup Screen -->
+  <!-- Authentication Screen -->
   <div id="authScreen" class="auth-screen hidden"></div>
 
   <!-- Main Authenticated App Shell -->
@@ -28,9 +28,7 @@
         <button id="sidebarCloseBtn" class="icon-btn sidebar-close-btn" title="Đóng menu" aria-label="Đóng menu"></button>
       </div>
 
-      <!-- Current Logged-in User Profile Card -->
       <div class="role-card" id="roleCard"></div>
-
       <nav class="sidebar-nav" id="sidebarNav"></nav>
 
       <div class="sidebar-footer">
@@ -73,6 +71,10 @@
             />
           </div>
 
+          <button id="syncBtn" class="icon-btn" title="Đồng bộ dữ liệu mới nhất" aria-label="Đồng bộ dữ liệu">
+            <span id="syncIcon"></span>
+          </button>
+
           <button id="notifBtn" class="icon-btn notif-btn" title="Thông báo & cảnh báo" aria-label="Thông báo">
             <span id="notifIcon"></span>
             <span id="notifBadge" class="notif-badge hidden">0</span>
@@ -90,30 +92,24 @@
     </div>
   </div>
 
-  <!-- Notification Panel -->
   <div id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Trung tâm thông báo"></div>
-
-  <!-- Task Detail Drawer -->
   <div id="taskDrawerBackdrop" class="drawer-backdrop hidden"></div>
   <aside id="taskDrawer" class="task-drawer hidden" role="dialog" aria-label="Chi tiết công việc"></aside>
-
-  <!-- Modal Host -->
   <div id="modalBackdrop" class="modal-backdrop hidden"></div>
   <div id="modalContainer" class="modal-container hidden" role="dialog" aria-modal="true"></div>
-
-  <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Scripts -->
+  <!-- Scripts (Flat root paths for GitHub repo FUTA-HASON) -->
   <script src="icons.js"></script>
-<script src="data.js"></script>
-<script src="store.js"></script>
-<script src="charts.js"></script>
-<script src="views-dashboard.js"></script>
-<script src="views-tasks.js"></script>
-<script src="views-overdue-chat.js"></script>
-<script src="views-reports-org.js"></script>
-<script src="modals.js"></script>
-<script src="app.js"></script>
+  <script src="data.js"></script>
+  <script src="config.js"></script>
+  <script src="store.js"></script>
+  <script src="charts.js"></script>
+  <script src="views-dashboard.js"></script>
+  <script src="views-tasks.js"></script>
+  <script src="views-overdue-chat.js"></script>
+  <script src="views-reports-org.js"></script>
+  <script src="modals.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
