@@ -56,6 +56,10 @@
       title: "Chat & trao đổi nội bộ",
       subtitle: "Trao đổi, phối hợp và lưu vết chỉ đạo gắn trực tiếp với từng công việc"
     },
+    direct: {
+      title: "Thành viên & chat 1-1",
+      subtitle: "Xem trạng thái hoạt động và nhắn tin riêng với thành viên"
+    },
     reports: {
       title: "Báo cáo & thống kê",
       subtitle: "Phân tích hiệu suất theo cá nhân, phòng ban, dự án và tỷ lệ đúng hạn"
@@ -271,6 +275,7 @@
       { section: "GIÁM SÁT & PHỐI HỢP" },
       { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
       { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
+      { id: "direct", label: "Thành viên & chat 1-1", icon: "users" },
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
@@ -415,6 +420,13 @@
     document.getElementById("pageSubtitle").textContent = meta.subtitle;
 
     const main = document.getElementById("mainContent");
+    if (uiState.activeView === "direct") {
+      if (!main.querySelector("#directChat")) {
+        main.innerHTML = window.FUTA.direct.render();
+        window.FUTA.direct.mount();
+      }
+      return;
+    }
     if (uiState.activeView === "dashboard") main.innerHTML = V.renderDashboard(uiState);
     else if (uiState.activeView === "tasks") main.innerHTML = V.renderTasks(uiState);
     else if (uiState.activeView === "mytasks") main.innerHTML = V.renderMyTasks(uiState);

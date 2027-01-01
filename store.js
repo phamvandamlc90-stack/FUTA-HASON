@@ -788,6 +788,8 @@
     saveDelayInfo,
     sendOverdueAlert,
     markAllNotificationsRead,
-    markNotificationRead
+    markNotificationRead,
+    syncDirectChat: (peerId) => rpc("fhs_direct_sync", { p_token: state.sessionToken, p_peer: peerId || null }),
+    sendDirectChat: (peerId, message) => rpc("fhs_direct_send", { p_token: state.sessionToken, p_peer: peerId, p_message: message })
   };
 })();
