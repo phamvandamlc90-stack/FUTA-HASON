@@ -437,7 +437,9 @@
     renderMain();
     renderNotifications();
     renderDrawer();
-    renderModal();
+    // Background sync must not replace an open form and discard its draft.
+    const modal = document.getElementById("modalContainer");
+    if (!uiState.modalType || modal.classList.contains("hidden")) renderModal();
   }
 
   function closeMobileSidebar() {
