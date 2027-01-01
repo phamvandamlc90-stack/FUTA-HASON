@@ -3,6 +3,50 @@
   let selected = null, groups = [], messages = [], busy = false, owner = null, error = '', signature = '';
   const drafts = new Map();
   const root = () => document.getElementById('groupChat');
+  function mountMentions(input) {
+    const list = document.createElement('div');
+    list.className = 'group-mention-list hidden'; list.setAttribute('role', 'listbox');
+    input.before(list);
+    let matches = [], index = 0, range = null;
+    const hide = () => { list.classList.add('hidden'); range = null; input.removeAttribute('aria-activedescendant'); };
+    function draw() {
+      list.innerHTML = matches.map((m, i) => `<button type="button" role="option" id="mention-option-${i}" aria-selected="${i === index}" data-mention-index="${i}" class="${i === index ? 'selected' : ''}">${UI.esc(m.name)}</button>`).join('');
+      list.classList.remove('hidden');
+      input.setAttribute('aria-activedescendant', 'mention-option-' + index);
+      list.children[index]?.scrollIntoView({ block: 'nearest' });
+    }
+    function update() {
+      if (!selected || input.selectionStart !== input.selectionEnd) return hide();
+      const end = input.selectionStart, before = input.value.slice(0, end);
+      const match = before.match(/(?:^|\s)@([^@\n]*)$/);
+      if (!match || match[1].length > 80) return hide();
+      const group = groups.find(g => String(g.id) === selected);
+      const query = match[1].toLocaleLowerCase('vi');
+      matches = (group?.members || []).map(id => S.getUser(id)).filter(Boolean)
+        .filter(u => u.name.toLocaleLowerCase('vi').includes(query));
+      if (!matches.length) return hide();
+      range = { start: end - match[1].length - 1, end }; index = 0; draw();
+    }
+    function choose(i) {
+      if (!range || !matches[i]) return;
+      input.setRangeText('@' + matches[i].name + ' ', range.start, range.end, 'end');
+      hide(); input.focus(); input.dispatchEvent(new Event('input', { bubbles: true }));
+      hide();
+    }
+    input.addEventListener('input', update);
+    input.addEventListener('click', update);
+    input.addEventListener('blur', hide);
+    input.addEventListener('keydown', e => {
+      if (!range) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); index = (index + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length; draw();
+      } else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(index); }
+      else if (e.key === 'Escape') { e.preventDefault(); hide(); }
+    });
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => { const btn = e.target.closest('[data-mention-index]'); if (btn) choose(Number(btn.dataset.mentionIndex)); });
+    return hide;
+  }
   function render() {
     return `<section id="groupChat" class="dm-layout group-chat">
       <aside class="dm-sidebar"><h3>Nhóm công việc</h3><button type="button" class="btn btn-primary" id="groupNew">+ Tạo nhóm</button>
@@ -29,7 +73,7 @@
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
     document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
-    document.querySelector('#groupSend button').disabled = !group;
+    document.querySelector('#groupSend [type=submit]').disabled = !group;
     document.getElementById('groupError').textContent = error;
     const next = JSON.stringify([selected, messages]);
     if (next !== signature) {
@@ -62,6 +106,7 @@
     signature = '';
     const el = root(), form = el.querySelector('#groupCreate'), input = el.querySelector('#groupInput');
     window.FUTA.chatTools.mount(el.querySelector('#groupSend'), 'group', () => selected);
+    const hideMentions = mountMentions(input);
     input.value = drafts.get(selected) || '';
     input.addEventListener('input', () => { if (selected) drafts.set(selected, input.value); });
     el.querySelector('#groupNew').onclick = () => form.classList.toggle('hidden');
@@ -79,6 +124,7 @@
       const btn = e.target.closest('[data-group-id]');
       if (!btn) return;
       selected = btn.dataset.groupId; messages = []; signature = ''; error = '';
+      hideMentions();
       input.value = drafts.get(selected) || ''; paint(); sync();
     });
     form.addEventListener('submit', async e => {
@@ -97,7 +143,7 @@
       e.preventDefault();
       const target = selected, body = input.value.trim();
       if (!target || !body) return;
-      const button = el.querySelector('#groupSend button'); button.disabled = true;
+      const button = el.querySelector('#groupSend [type=submit]'); button.disabled = true;
       try {
         await S.sendGroupChat(target, body);
         if (drafts.get(target)?.trim() === body) drafts.delete(target);

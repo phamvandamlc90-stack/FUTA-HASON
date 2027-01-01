@@ -79,3 +79,8 @@
 .chat-profile-card { max-height:calc(100dvh - 32px); overflow-y:auto; }
 .profile-photo-preview { width:72px; height:72px; }
 .avatar:has(.profile-photo) { overflow:hidden; }
+#groupSend { position:relative; }
+.group-mention-list { position:absolute; bottom:100%; left:8px; z-index:10; width:min(300px, 90%); max-height:180px; overflow:auto; padding:4px; background:white; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 4px 16px #0f172a22; }
+.group-mention-list.hidden { display:none !important; }
+.group-mention-list button { display:block; width:100%; text-align:left; border:0; border-radius:6px; padding:8px 10px; background:transparent; color:#1e293b; cursor:pointer; }
+.group-mention-list button.selected, .group-mention-list button:hover { background:#e2e8f0; }
