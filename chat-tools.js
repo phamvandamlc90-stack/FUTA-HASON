@@ -107,9 +107,9 @@
     });
   }
   const canvasBlob = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  function message(m, kind, me) {
+  function message(m, kind, me, renderBody) {
     if (m.recalled) return '<em>Đã thu hồi tin nhắn</em>';
-    const body = m.file && m.body === '[Tệp đính kèm]' ? '' : `<div>${UI.esc(m.body)}</div>`;
+    const body = m.file && m.body === '[Tệp đính kèm]' ? '' : `<div>${renderBody ? renderBody(m.body) : UI.esc(m.body)}</div>`;
     const isImage = m.file && /^image\/(png|jpeg|gif|webp)$/i.test(m.file.mime);
     const file = isImage ? `<button type="button" class="chat-thumb" data-chat-preview="${m.file.id}" aria-label="Phóng to ${UI.esc(m.file.name)}"><img data-chat-thumb="${m.file.id}" alt="${UI.esc(m.file.name)}"></button>` : m.file ? `<button type="button" class="chat-file-link" data-chat-file="${m.file.id}">📎 ${UI.esc(m.file.name)} · Tải tệp</button>` : '';
     const recall = m.senderId === me ? `<button type="button" class="chat-recall" data-chat-recall="${kind}:${m.id}">Thu hồi</button>` : '';

@@ -22,6 +22,7 @@
       <div class="chat-profile-initials">${portrait(user)}</div>
       <h3>${UI.esc(user.name)}</h3><p>${UI.esc(user.role || 'Thành viên')}</p>
       ${own ? '<button type="button" class="chat-profile-edit" aria-label="Chỉnh sửa hồ sơ">✎ Chỉnh sửa</button>' : ''}
+      ${own ? '' : '<button type="button" class="btn btn-primary" data-profile-message>Nhắn tin</button>'}
       <dl class="chat-profile-details"><dt>Phòng ban</dt><dd>${UI.esc(S.getDept(user.deptId).name)}</dd><dt>Cấp</dt><dd>${UI.esc(user.tier)}</dd>
       <dt>Điện thoại</dt><dd>${phone ? `<a href="tel:${UI.esc(phone.replace(/[^+0-9]/g,''))}">${UI.esc(phone)}</a>` : 'Chưa cập nhật'}</dd>
       <dt>Email công việc</dt><dd>${UI.esc(user.workEmail || user.email || 'Chưa cập nhật')}</dd>
@@ -38,6 +39,11 @@
     const close = () => { document.removeEventListener('keydown', key); overlay.remove(); if (previous?.isConnected) previous.focus(); };
     const key = e => { if (e.key === 'Escape') close(); };
     overlay.querySelector('.chat-profile-close').onclick = close;
+    const message = overlay.querySelector('[data-profile-message]');
+    if (message) message.onclick = () => {
+      close();
+      document.dispatchEvent(new CustomEvent('fhs-open-direct', { detail: { id } }));
+    };
     const edit = overlay.querySelector('.chat-profile-edit'), form = overlay.querySelector('.chat-profile-form');
     if (edit && form) {
       let photo = user.avatarUrl || '', photoChanged = false, processing = false;

@@ -1019,6 +1019,11 @@
     }
   });
 
+  document.addEventListener('fhs-open-direct', e => {
+    if (!S.currentUser() || !S.getUser(e.detail?.id) || e.detail.id === S.currentUser().id) return;
+    navigate('direct');
+    window.FUTA.direct.select(e.detail.id);
+  });
   S.subscribe(() => renderAll());
   document.addEventListener('fhs-unread-change', e => {
     if (!S.currentUser()) return;

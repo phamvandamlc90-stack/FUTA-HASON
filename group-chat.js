@@ -3,6 +3,38 @@
   let selected = null, groups = [], messages = [], busy = false, owner = null, error = '', signature = '';
   const drafts = new Map();
   const root = () => document.getElementById('groupChat');
+  function mentionBody(body, group) {
+    const names = (group?.members || []).map(id => S.getUser(id)).filter(Boolean)
+      .map(u => ({ text: '@' + u.name, id: u.id })).sort((a,b) => b.text.length - a.text.length);
+    names.push({ text: '@All', all: true });
+    const text = String(body || ''); let html = '', pos = 0;
+    while (pos < text.length) {
+      const at = text.indexOf('@', pos);
+      if (at < 0) { html += UI.esc(text.slice(pos)); break; }
+      html += UI.esc(text.slice(pos, at));
+      const hit = (at === 0 || /\s/.test(text[at-1])) && names.find(n =>
+        text.slice(at, at+n.text.length).toLocaleLowerCase('vi') === n.text.toLocaleLowerCase('vi') &&
+        (at+n.text.length === text.length || /[\s.,!?;:]/.test(text[at+n.text.length])));
+      if (!hit) { html += '@'; pos = at+1; continue; }
+      html += `<button type="button" class="chat-mention-link" ${hit.all ? 'data-mention-all' : `data-chat-profile="${UI.esc(hit.id)}"`}>${UI.esc(text.slice(at, at+hit.text.length))}</button>`;
+      pos = at+hit.text.length;
+    }
+    return html;
+  }
+  function showAll(group) {
+    if (!group) return;
+    const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
+    overlay.innerHTML = `<div class="chat-profile-card" role="dialog" aria-modal="true" aria-label="Thành viên được nhắc"><button type="button" class="chat-profile-close" aria-label="Đóng">×</button><h3>Thành viên được nhắc</h3>
+      ${(group.members || []).map(id => S.getUser(id)).filter(Boolean).map(u => `<p><button type="button" class="btn btn-secondary" data-all-profile="${UI.esc(u.id)}">${UI.esc(u.name)}</button></p>`).join('')}</div>`;
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    overlay.onclick = e => {
+      const btn = e.target.closest('[data-all-profile]');
+      if (btn) { close(); window.FUTA.chatProfile.show(btn.dataset.allProfile); }
+      else if (e.target === overlay || e.target.closest('.chat-profile-close')) close();
+    };
+    document.body.append(overlay); document.addEventListener('keydown', key);
+  }
   function mountMentions(input) {
     const list = document.createElement('div');
     list.className = 'group-mention-list hidden'; list.setAttribute('role', 'listbox');
@@ -58,7 +90,7 @@
         <fieldset><legend>Chọn thành viên</legend>${S.getUsers().filter(u => u.id !== S.currentUser().id && u.status === 'active').map(u => `<label class="group-member-choice"><input type="checkbox" name="member" value="${UI.esc(u.id)}"> ${UI.esc(u.name)}</label>`).join('')}</fieldset>
         <button class="btn btn-primary" type="submit">Tạo nhóm</button> <button class="btn btn-secondary" type="button" id="groupCancel">Hủy</button></form>
       <div id="groupList"></div></aside>
-      <div class="dm-main"><header id="groupHeading">Chọn nhóm để trao đổi</header><div id="groupMembers" class="group-members"></div><div id="groupTask" class="group-members"></div>
+      <div class="dm-main"><header id="groupHeading">Chọn nhóm để trao đổi</header><input type="file" id="groupPhotoInput" accept="image/jpeg,image/png,image/webp" hidden><div id="groupMembers" class="group-members"></div><div id="groupTask" class="group-members"></div>
       <div id="groupMessages" class="dm-messages"></div><div id="groupError" role="status"></div>
       <form id="groupSend"><textarea id="groupInput" maxlength="4000" placeholder="Nhập nội dung trao đổi..." disabled></textarea><button class="btn btn-primary" type="submit" disabled>Gửi</button></form></div></section>`;
   }
@@ -70,13 +102,13 @@
     const unread = new Map((window.FUTA.chatUnread?.groups() || []).map(n => [String(n.groupId), n]));
     document.getElementById('groupList').innerHTML = groups.map(g => {
       const item = unread.get(String(g.id)), count = Number(item?.count || 0);
-      return `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button>`;
+      return `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:g.avatarUrl, name:g.name, initials:g.name.slice(0,2).toUpperCase() })}</span><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button>`;
     }).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
     document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button></span>`).join('') : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
-    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
+    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group ? '<button type="button" class="btn btn-sm btn-secondary" data-group-photo>Đổi ảnh nhóm</button>' : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
     document.querySelector('#groupSend [type=submit]').disabled = !group;
     document.getElementById('groupError').textContent = error;
@@ -84,7 +116,7 @@
     if (next !== signature) {
       const box = document.getElementById('groupMessages');
       const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div class="chat-member-chip">${window.FUTA.chatProfile.avatar(m.senderId)}<button type="button" data-chat-profile="${UI.esc(m.senderId)}">${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</button></div>${window.FUTA.chatTools.message(m, 'group', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div class="chat-member-chip">${window.FUTA.chatProfile.avatar(m.senderId)}<button type="button" data-chat-profile="${UI.esc(m.senderId)}">${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</button></div>${window.FUTA.chatTools.message(m, 'group', me.id, body => mentionBody(body, group))}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
       window.FUTA.chatTools.hydrateImages(box);
       if (bottom || !signature) box.scrollTop = box.scrollHeight;
       signature = next;
@@ -116,7 +148,27 @@
     input.addEventListener('input', () => { if (selected) drafts.set(selected, input.value); });
     el.querySelector('#groupNew').onclick = () => form.classList.toggle('hidden');
     el.querySelector('#groupCancel').onclick = () => { form.reset(); form.classList.add('hidden'); };
+    const photoInput = el.querySelector('#groupPhotoInput');
+    photoInput.onchange = async () => {
+      const file = photoInput.files[0], target = selected;
+      photoInput.value = '';
+      if (!file || !target) return;
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024) {
+        error = 'Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB.'; paint(); return;
+      }
+      try {
+        const bitmap = await createImageBitmap(file), canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const size = Math.min(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, (bitmap.width-size)/2, (bitmap.height-size)/2, size, size, 0, 0, 256, 256);
+        bitmap.close();
+        await S.updateGroupPhoto(target, canvas.toDataURL('image/jpeg', .82));
+        error = ''; await sync();
+      } catch (err) { error = err.code === 'PGRST202' ? 'Hãy chạy group_photo.sql trên Supabase.' : err.message || 'Không lưu được ảnh.'; paint(); }
+    };
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-group-photo]')) { photoInput.click(); return; }
+      if (e.target.closest('[data-mention-all]')) { showAll(groups.find(g => String(g.id) === selected)); return; }
       if (e.target.closest('[data-rename-group]')) {
         const group = groups.find(g => String(g.id) === selected);
         if (!group) return;

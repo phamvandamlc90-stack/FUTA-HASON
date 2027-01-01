@@ -860,11 +860,16 @@
     renameGroup: (id, name) => rpc('fhs_group_rename', { p_token: state.sessionToken, p_group: Number(id), p_name: name }),
     syncGroupChat: async (group) => {
       const result = await rpc('fhs_group_sync', { p_token: state.sessionToken, p_group: group ? Number(group) : null });
+      try {
+        const photos = await rpc('fhs_group_photos', { p_token: state.sessionToken });
+        (result.groups || []).forEach(g => { g.avatarUrl = photos[String(g.id)] || ''; });
+      } catch (err) { if (err.code !== 'PGRST202') throw err; }
       if (group) result.messages = (result.groups || []).some(g => String(g.id) === String(group))
         ? await rpc('fhs_chat_history', { p_token: state.sessionToken, p_kind: 'group', p_target: String(group) }) : [];
       return result;
     },
     createGroupChat: (name, members, task) => rpc('fhs_group_create', { p_token: state.sessionToken, p_name: name, p_members: members, p_task: task || null }),
+    updateGroupPhoto: (group, photo) => rpc('fhs_group_photo_update', { p_token: state.sessionToken, p_group: Number(group), p_photo: photo }),
     sendGroupChat: (group, message) => rpc('fhs_group_send', { p_token: state.sessionToken, p_group: Number(group), p_message: message }),
     syncDirectChat: async (peerId) => {
       const result = await rpc('fhs_direct_sync', { p_token: state.sessionToken, p_peer: peerId || null });
