@@ -275,8 +275,8 @@
       { section: "GIÁM SÁT & PHỐI HỢP" },
       { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
       { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
-      { id: "direct", label: "Thành viên & chat 1-1", icon: "users" },
-      { id: "groups", label: "Chat nhóm công việc", icon: "chat" },
+      { id: "direct", label: "Thành viên & chat 1-1", icon: "users", badge: window.FUTA.chatUnread?.directCount() || null, badgeClass: "warn" },
+      { id: "groups", label: "Chat nhóm công việc", icon: "chat", badge: window.FUTA.chatUnread?.groupCount() || null, badgeClass: "warn" },
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
@@ -317,7 +317,9 @@
 
   function renderNotifications() {
     const notifs = S.getState().notifications;
-    const unread = notifs.filter((n) => !n.read).length;
+    const directUnread = window.FUTA.chatUnread?.direct() || [];
+    const groupUnread = window.FUTA.chatUnread?.groups() || [];
+    const unread = notifs.filter((n) => !n.read).length + (window.FUTA.chatUnread?.directCount() || 0) + (window.FUTA.chatUnread?.groupCount() || 0);
     const badge = document.getElementById("notifBadge");
     if (unread > 0) {
       badge.textContent = unread > 99 ? "99+" : unread;
@@ -338,6 +340,8 @@
         <button class="btn btn-xs btn-ghost" data-action="mark-all-read">Đánh dấu đã đọc</button>
       </div>
       <div class="notif-list">
+        ${directUnread.map(n => `<div class="notif-item unread" data-action="open-direct-notif" data-peer="${UI.esc(n.peerId)}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Chat 1-1 · ${UI.esc(S.getUser(n.peerId)?.name || n.peerId)}</strong><div class="text-xs muted">${n.count} tin nhắn chưa đọc</div></div></div>`).join("")}
+        ${groupUnread.map(n => `<div class="notif-item unread" data-action="open-group-notif" data-group="${n.groupId}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Nhóm · ${UI.esc(n.name)}</strong><div class="text-xs muted">${n.count} tin nhắn chưa đọc</div></div></div>`).join("")}
         ${
           notifs.length
             ? notifs
@@ -356,7 +360,7 @@
                   `;
                 })
                 .join("")
-            : `<div class="empty-state">Chưa có thông báo mới</div>`
+            : directUnread.length || groupUnread.length ? "" : `<div class="empty-state">Chưa có thông báo mới</div>`
         }
       </div>
     `;
@@ -643,7 +647,12 @@
       renderMain();
     } else if (action === "mark-all-read") {
       S.markAllNotificationsRead();
+      window.FUTA.chatUnread?.markAll();
       showToast("Đã đánh dấu tất cả thông báo đã đọc.");
+    } else if (action === "open-direct-notif") {
+      navigate("direct"); window.FUTA.direct.select(actionEl.dataset.peer);
+    } else if (action === "open-group-notif") {
+      navigate("groups"); window.FUTA.groupChat.select(actionEl.dataset.group);
     } else if (action === "open-notif") {
       S.markNotificationRead(actionEl.dataset.notifId);
       if (actionEl.dataset.taskId) openTask(actionEl.dataset.taskId, "overview");
@@ -1007,6 +1016,14 @@
   });
 
   S.subscribe(() => renderAll());
+  document.addEventListener('fhs-unread-change', e => {
+    if (!S.currentUser()) return;
+    renderSidebarNav(); renderNotifications();
+    for (const item of e.detail.newItems || []) {
+      const name = item.kind === 'direct' ? S.getUser(item.peerId)?.name || 'Thành viên' : item.name;
+      showToast(item.kind === 'direct' ? `Tin nhắn mới từ ${name}` : `Tin nhắn mới trong nhóm ${name}`);
+    }
+  });
   hydrateStaticIcons();
   S.initCloud();
 })();

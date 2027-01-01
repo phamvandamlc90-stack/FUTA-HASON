@@ -53,7 +53,7 @@
       error = '';
     } catch (err) {
       error = err.code === 'PGRST202' ? 'Hãy chạy các SQL của chat nhóm và chat_tools.sql trên Supabase.' : (err.message || 'Không tải được nhóm.');
-    } finally { busy = false; paint(); if (requested !== selected) sync(); }
+    } finally { busy = false; paint(); if (root()) document.dispatchEvent(new Event('fhs-chat-visible')); if (requested !== selected) sync(); }
   }
   function mount() {
     const id = S.currentUser()?.id;
@@ -109,5 +109,16 @@
   }
   setInterval(sync, 15000);
   document.addEventListener('fhs-chat-refresh', sync);
-  window.FUTA.groupChat = { render, mount };
+  function select(groupId) {
+    if (!root()) return;
+    selected = String(groupId); messages = []; signature = ''; error = '';
+    document.getElementById('groupInput').value = drafts.get(selected) || ''; paint(); sync();
+  }
+  function openConversation() {
+    if (!root() || document.visibilityState !== 'visible' || !selected) return null;
+    const me = S.currentUser()?.id;
+    const through = Math.max(0, ...messages.filter(m => m.senderId !== me && !m.recalled).map(m => Number(m.id)));
+    return { group: selected, through };
+  }
+  window.FUTA.groupChat = { render, mount, select, openConversation };
 })();

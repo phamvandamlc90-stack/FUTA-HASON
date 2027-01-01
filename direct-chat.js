@@ -69,7 +69,7 @@
         error = `Không tải được chat: ${err.message || 'Lỗi máy chủ'}`;
       }
     }
-    finally { busy = false; paint(); if (requested !== peer) sync(); }
+    finally { busy = false; paint(); if (root()) document.dispatchEvent(new Event('fhs-chat-visible')); if (requested !== peer) sync(); }
   }
   function mount() {
     ensureOwner();
@@ -104,5 +104,15 @@
   document.addEventListener('fhs-chat-refresh', sync);
   S.subscribe(() => { if ((S.currentUser()?.id || null) !== owner) sync(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  window.FUTA.direct = { render, mount };
+  function select(peerId) {
+    if (!root()) return;
+    peer = peerId; messages = []; error = ''; lastMessages = '';
+    document.getElementById('dmInput').value = drafts.get(peer) || ''; paint(); sync();
+  }
+  function openConversation() {
+    if (!root() || document.visibilityState !== 'visible' || !peer) return null;
+    const through = Math.max(0, ...messages.filter(m => m.senderId === peer && !m.recalled).map(m => Number(m.id)));
+    return { peer, through };
+  }
+  window.FUTA.direct = { render, mount, select, openConversation };
 })();
