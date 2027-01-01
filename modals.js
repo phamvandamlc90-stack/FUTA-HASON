@@ -414,6 +414,10 @@
               <label class="form-label">Họ và tên <span class="req">*</span></label>
               <input name="name" class="input" required value="${UI.esc(existing ? existing.name : "")}" placeholder="Ví dụ: Nguyễn Văn An" />
             </div>
+            <div class="form-group full">
+              <label class="form-label">Số điện thoại</label>
+              <input type="tel" name="phone" class="input" maxlength="30" value="${UI.esc(existing?.phone || '')}" placeholder="Nhập số điện thoại" />
+            </div>
 
             ${
               !existing

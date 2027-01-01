@@ -25,7 +25,7 @@
     document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span>${unread.get(String(g.id)) ? `<span class="chat-unread-badge" aria-label="${unread.get(String(g.id))} tin chưa đọc">${unread.get(String(g.id)) > 99 ? '99+' : unread.get(String(g.id))}</span>` : ''}</button>`).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
-    document.getElementById('groupMembers').textContent = group ? (group.members || []).map(id => S.getUser(id)?.name || id).join(' · ') : '';
+    document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button></span>`).join('') : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
     document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
@@ -35,7 +35,7 @@
     if (next !== signature) {
       const box = document.getElementById('groupMessages');
       const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><small>${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</small>${window.FUTA.chatTools.message(m, 'group', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><div class="chat-member-chip">${window.FUTA.chatProfile.avatar(m.senderId)}<button type="button" data-chat-profile="${UI.esc(m.senderId)}">${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</button></div>${window.FUTA.chatTools.message(m, 'group', me.id)}<small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
       window.FUTA.chatTools.hydrateImages(box);
       if (bottom || !signature) box.scrollTop = box.scrollHeight;
       signature = next;

@@ -16,7 +16,7 @@
   function render() {
     return `<section id="directChat" class="dm-layout">
       <aside class="dm-sidebar"><h3>Thành viên</h3><p>Trạng thái cập nhật khoảng 15 giây.</p><div id="dmMembers"></div></aside>
-      <div class="dm-main"><header class="dm-heading"><span id="dmHeading">Chọn thành viên để chat 1-1</span><button type="button" id="dmClear" class="btn btn-sm btn-secondary hidden">Xóa chat</button></header>
+      <div class="dm-main"><header class="dm-heading"><span class="chat-member-chip"><span id="dmAvatar"></span><span id="dmHeading">Chọn thành viên để chat 1-1</span></span><button type="button" id="dmClear" class="btn btn-sm btn-secondary hidden">Xóa chat</button></header>
       <div id="dmMessages" class="dm-messages"></div><div id="dmError" role="status"></div>
       <form id="dmForm"><textarea id="dmInput" maxlength="4000" placeholder="Nhập tin nhắn..." disabled></textarea><button class="btn btn-primary" type="submit" disabled>Gửi</button></form></div></section>`;
   }
@@ -29,10 +29,11 @@
     const users = S.getUsers().filter(u => u.id !== me.id && u.status === 'active')
       .sort((a,b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name, 'vi'));
     const unread = new Map((window.FUTA.chatUnread?.direct() || []).map(n => [n.peerId, Number(n.count)]));
-    document.getElementById('dmMembers').innerHTML = users.map(u => `<button type="button" class="dm-member ${peer === u.id ? 'selected' : ''}" data-dm-peer="${UI.esc(u.id)}">
-      <span class="dm-dot ${online.has(u.id) ? 'online' : ''}"></span><span><strong>${UI.esc(u.name)}</strong><small>${online.has(u.id) ? 'Online' : 'Offline'} · ${UI.esc(u.role)}</small></span>${unread.get(u.id) ? `<span class="chat-unread-badge" aria-label="${unread.get(u.id)} tin chưa đọc">${unread.get(u.id) > 99 ? '99+' : unread.get(u.id)}</span>` : ''}</button>`).join('') || '<p>Chưa có thành viên khác.</p>';
+    document.getElementById('dmMembers').innerHTML = users.map(u => `<div class="dm-member ${peer === u.id ? 'selected' : ''}">${window.FUTA.chatProfile.avatar(u.id)}
+      <button type="button" class="dm-peer-select" data-dm-peer="${UI.esc(u.id)}"><span><strong>${UI.esc(u.name)}</strong><small>${online.has(u.id) ? 'Online' : 'Offline'} · ${UI.esc(u.role)}</small></span>${unread.get(u.id) ? `<span class="chat-unread-badge" aria-label="${unread.get(u.id)} tin chưa đọc">${unread.get(u.id) > 99 ? '99+' : unread.get(u.id)}</span>` : ''}</button></div>`).join('') || '<p>Chưa có thành viên khác.</p>';
     const selected = users.find(u => u.id === peer);
     document.getElementById('dmHeading').textContent = selected ? selected.name : 'Chọn thành viên để chat 1-1';
+    document.getElementById('dmAvatar').innerHTML = selected ? window.FUTA.chatProfile.avatar(selected.id) : '';
     document.getElementById('dmClear').classList.toggle('hidden', !selected);
     const input = document.getElementById('dmInput');
     input.disabled = !selected;

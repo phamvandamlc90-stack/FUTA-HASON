@@ -167,6 +167,7 @@
                     <label class="form-label">Họ và tên <span class="req">*</span></label>
                     <input name="name" class="input" required placeholder="Nhập họ và tên..." />
                   </div>
+                  <div class="form-group"><label class="form-label">Số điện thoại</label><input type="tel" name="phone" class="input" maxlength="30" placeholder="Nhập số điện thoại" /></div>
                   <div class="form-group">
                     <label class="form-label">Tên đăng nhập / Email <span class="req">*</span></label>
                     <input name="username" class="input" required placeholder="an.nv hoặc an.nv@futahason.vn" autocomplete="username" />
@@ -734,6 +735,7 @@
       }
       const res = await S.register({
         name: fd.get("name"),
+        phone: fd.get("phone"),
         username: fd.get("username"),
         password: pwd,
         role: fd.get("role") || "Nhân viên thực hiện",
@@ -746,12 +748,13 @@
       }
       uiState.authError = "";
       uiState.activeView = "mytasks";
-      showToast(`Tạo tài khoản thành công! Chào mừng ${res.user.name}.`);
+      showToast(res.warning || `Tạo tài khoản thành công! Chào mừng ${res.user.name}.`, res.warning ? 'warn' : 'success');
     } else if (action === "submit-user-form") {
       const editId = form.dataset.editUserId;
       if (editId) {
         const res = await S.updateAccount(editId, {
           name: fd.get("name"),
+          phone: fd.get("phone"),
           role: fd.get("role"),
           tier: Number(fd.get("tier")),
           deptId: fd.get("deptId")
@@ -760,10 +763,11 @@
           showToast(res.error, "error");
           return;
         }
-        showToast("Đã cập nhật thông tin tài khoản!");
+        showToast(res.warning || "Đã cập nhật thông tin tài khoản!", res.warning ? 'warn' : 'success');
       } else {
         const res = await S.createAccount({
           name: fd.get("name"),
+          phone: fd.get("phone"),
           username: fd.get("username"),
           password: fd.get("password"),
           role: fd.get("role"),
@@ -774,7 +778,7 @@
           showToast(res.error, "error");
           return;
         }
-        showToast(`Đã tạo tài khoản "${res.user.username}" trên hệ thống!`);
+        showToast(res.warning || `Đã tạo tài khoản "${res.user.username}" trên hệ thống!`, res.warning ? 'warn' : 'success');
       }
       uiState.modalType = null;
       uiState.modalEditId = null;

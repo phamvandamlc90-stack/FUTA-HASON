@@ -263,6 +263,13 @@
     return !!u && (u.tier === 1 || u.isAdmin === true);
   };
   const hasAnyUsers = () => state.users.length > 0;
+  async function savePhone(userId, phone) {
+    if (phone == null) return '';
+    try {
+      await rpc('fhs_user_phone_set', { p_token: state.sessionToken, p_user: userId, p_phone: String(phone).trim() });
+      return '';
+    } catch (err) { return 'Chưa lưu số điện thoại: ' + err.message; }
+  }
 
   // ===== Auth Actions (Cloud RPC) =====
   async function login(username, password) {
@@ -291,11 +298,12 @@
       });
       if (!res || !res.ok) return { ok: false, error: res?.error || "Đăng ký thất bại." };
       saveToken(res.token);
+      const warning = payload.phone ? await savePhone(res.user.id, payload.phone) : '';
       const boot = await rpc("fhs_bootstrap", { p_token: res.token });
       if (boot && boot.ok) applyBootstrap(boot);
       startAutoSync();
       emit();
-      return { ok: true, user: res.user };
+      return { ok: true, user: res.user, warning };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -330,8 +338,9 @@
         p_dept_id: payload.deptId || "VH"
       });
       if (!res || !res.ok) return { ok: false, error: res?.error || "Không thể tạo tài khoản." };
+      const warning = payload.phone ? await savePhone(res.user.id, payload.phone) : '';
       await refresh(true);
-      return { ok: true, user: res.user };
+      return { ok: true, user: res.user, warning };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -351,8 +360,9 @@
         p_status: patch.status != null ? patch.status : target.status
       });
       if (!res || !res.ok) return { ok: false, error: res?.error || "Cập nhật thất bại." };
+      const warning = patch.phone !== undefined ? await savePhone(userId, patch.phone) : '';
       await refresh(true);
-      return { ok: true, user: res.user };
+      return { ok: true, user: res.user, warning };
     } catch (err) {
       return { ok: false, error: err.message };
     }
