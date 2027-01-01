@@ -16,7 +16,7 @@
   function render() {
     return `<section id="directChat" class="dm-layout">
       <aside class="dm-sidebar"><h3>Thành viên</h3><p>Trạng thái cập nhật khoảng 15 giây.</p><div id="dmMembers"></div></aside>
-      <div class="dm-main"><header id="dmHeading">Chọn thành viên để chat 1-1</header>
+      <div class="dm-main"><header class="dm-heading"><span id="dmHeading">Chọn thành viên để chat 1-1</span><button type="button" id="dmClear" class="btn btn-sm btn-secondary hidden">Xóa chat</button></header>
       <div id="dmMessages" class="dm-messages"></div><div id="dmError" role="status"></div>
       <form id="dmForm"><textarea id="dmInput" maxlength="4000" placeholder="Nhập tin nhắn..." disabled></textarea><button class="btn btn-primary" type="submit" disabled>Gửi</button></form></div></section>`;
   }
@@ -33,6 +33,7 @@
       <span class="dm-dot ${online.has(u.id) ? 'online' : ''}"></span><span><strong>${UI.esc(u.name)}</strong><small>${online.has(u.id) ? 'Online' : 'Offline'} · ${UI.esc(u.role)}</small></span>${unread.get(u.id) ? `<span class="chat-unread-badge" aria-label="${unread.get(u.id)} tin chưa đọc">${unread.get(u.id) > 99 ? '99+' : unread.get(u.id)}</span>` : ''}</button>`).join('') || '<p>Chưa có thành viên khác.</p>';
     const selected = users.find(u => u.id === peer);
     document.getElementById('dmHeading').textContent = selected ? selected.name : 'Chọn thành viên để chat 1-1';
+    document.getElementById('dmClear').classList.toggle('hidden', !selected);
     const input = document.getElementById('dmInput');
     input.disabled = !selected;
     document.querySelector('#dmForm button').disabled = !selected || sending;
@@ -76,6 +77,16 @@
     ensureOwner();
     lastMessages = '';
     const input = document.getElementById('dmInput');
+    document.getElementById('dmClear').onclick = async () => {
+      const target = peer;
+      if (!target || !confirm('Xóa lịch sử chat khỏi tài khoản của bạn? Người kia vẫn giữ lịch sử.')) return;
+      try {
+        await S.clearDirectChat(target);
+        drafts.delete(target);
+        if (peer === target) { messages = []; lastMessages = ''; input.value = ''; paint(); }
+        window.FUTA.chatUnread?.refresh(); sync();
+      } catch (err) { error = err.code === 'PGRST202' ? 'Hãy chạy direct_clear.sql trên Supabase.' : err.message; paint(); }
+    };
     window.FUTA.chatTools.mount(document.getElementById('dmForm'), 'direct', () => peer);
     if (peer) input.value = drafts.get(peer) || '';
     input.addEventListener('input', () => { if (peer) drafts.set(peer, input.value); });

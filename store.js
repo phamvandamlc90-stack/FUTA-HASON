@@ -827,6 +827,7 @@
     getDirectUnread: () => rpc('fhs_direct_unread', { p_token: state.sessionToken }),
     getGroupUnread: () => rpc('fhs_group_unread', { p_token: state.sessionToken }),
     markDirectRead: (peer, id) => rpc('fhs_direct_read_mark', { p_token: state.sessionToken, p_peer: peer, p_through: Number(id) }),
+    clearDirectChat: peer => rpc('fhs_direct_clear', { p_token: state.sessionToken, p_peer: peer }),
     markGroupRead: (group, id) => rpc('fhs_group_read_mark', { p_token: state.sessionToken, p_group: Number(group), p_through: Number(id) }),
     chatFileSend: (kind, target, body, file, data) => rpc('fhs_chat_file_send', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_body: body, p_name: file.name, p_mime: file.type || 'application/octet-stream', p_data: data }),
     chatFileGet: (id) => rpc('fhs_chat_file_get', { p_token: state.sessionToken, p_file: Number(id) }),
