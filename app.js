@@ -251,7 +251,7 @@
         <span class="role-tier-pill ${tierClass}">${tierName}</span>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
-        ${UI.avatarHtml(user, "")}
+        ${window.FUTA.chatProfile.avatar(user.id)}
         <div style="min-width:0">
           <div style="font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.name)}</div>
           <div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.role)}</div>

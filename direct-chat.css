@@ -67,3 +67,10 @@
 .chat-profile-card dl { display:grid; grid-template-columns:90px 1fr; gap:8px; font-size:14px; }
 .chat-profile-card dt { color:#64748b; } .chat-profile-card dd { margin:0; overflow-wrap:anywhere; }
 .chat-profile-close { position:absolute; top:12px; right:12px; border:0; background:transparent; font-size:22px; cursor:pointer; }
+.chat-profile-edit { border:1px solid #cbd5e1; border-radius:8px; background:white; color:#2563a3; padding:5px 9px; cursor:pointer; }
+.chat-profile-form { display:grid; gap:10px; margin-top:12px; }
+.chat-profile-form.hidden, .chat-profile-edit.hidden { display:none !important; }
+.chat-profile-form label { display:grid; gap:4px; font-size:13px; font-weight:600; }
+.chat-profile-form-actions { display:flex; justify-content:flex-end; gap:8px; }
+.chat-profile-error { color:#b91c1c; font-size:13px; }
+.chat-profile-bio { white-space:pre-wrap; }
