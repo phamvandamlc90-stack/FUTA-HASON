@@ -1,9 +1,9 @@
 (function () {
   const S = window.FUTA.store, UI = window.FUTA.ui;
-  function avatar(id) {
+  function avatar(id, online = false) {
     const user = S.getUser(id);
     if (!user) return '';
-    return `<button type="button" class="chat-avatar" data-chat-profile="${UI.esc(id)}" aria-label="Hồ sơ ${UI.esc(user.name)}">${UI.esc(user.initials || user.name.slice(0,2).toUpperCase())}</button>`;
+    return `<button type="button" class="chat-avatar ${online ? 'is-online' : ''}" data-chat-profile="${UI.esc(id)}" aria-label="Hồ sơ ${UI.esc(user.name)}${online ? ', đang online' : ''}">${UI.esc(user.initials || user.name.slice(0,2).toUpperCase())}</button>`;
   }
   function show(id) {
     const user = S.getUser(id);
