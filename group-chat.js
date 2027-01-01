@@ -10,7 +10,7 @@
     let matches = [], index = 0, range = null;
     const hide = () => { list.classList.add('hidden'); range = null; input.removeAttribute('aria-activedescendant'); };
     function draw() {
-      list.innerHTML = matches.map((m, i) => `<button type="button" role="option" id="mention-option-${i}" aria-selected="${i === index}" data-mention-index="${i}" class="${i === index ? 'selected' : ''}">${UI.esc(m.name)}</button>`).join('');
+      list.innerHTML = matches.map((m, i) => `<button type="button" role="option" id="mention-option-${i}" aria-selected="${i === index}" data-mention-index="${i}" class="${i === index ? 'selected' : ''}">${m.all ? '@all · Tất cả thành viên' : UI.esc(m.name)}</button>`).join('');
       list.classList.remove('hidden');
       input.setAttribute('aria-activedescendant', 'mention-option-' + index);
       list.children[index]?.scrollIntoView({ block: 'nearest' });
@@ -24,6 +24,7 @@
       const query = match[1].toLocaleLowerCase('vi');
       matches = (group?.members || []).map(id => S.getUser(id)).filter(Boolean)
         .filter(u => u.name.toLocaleLowerCase('vi').includes(query));
+      if (group && 'all'.includes(query)) matches.unshift({ name: 'all', all: true });
       if (!matches.length) return hide();
       range = { start: end - match[1].length - 1, end }; index = 0; draw();
     }
