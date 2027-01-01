@@ -825,6 +825,9 @@
     sendOverdueAlert,
     markAllNotificationsRead,
     markNotificationRead,
+    syncGroupChat: (group) => rpc('fhs_group_sync', { p_token: state.sessionToken, p_group: group ? Number(group) : null }),
+    createGroupChat: (name, members, task) => rpc('fhs_group_create', { p_token: state.sessionToken, p_name: name, p_members: members, p_task: task || null }),
+    sendGroupChat: (group, message) => rpc('fhs_group_send', { p_token: state.sessionToken, p_group: Number(group), p_message: message }),
     syncDirectChat: (peerId) => rpc("fhs_direct_sync", { p_token: state.sessionToken, p_peer: peerId || null }),
     sendDirectChat: (peerId, message) => rpc("fhs_direct_send", { p_token: state.sessionToken, p_peer: peerId, p_message: message })
   };

@@ -60,6 +60,10 @@
       title: "Thành viên & chat 1-1",
       subtitle: "Xem trạng thái hoạt động và nhắn tin riêng với thành viên"
     },
+    groups: {
+      title: "Chat nhóm công việc",
+      subtitle: "Tạo nhóm, trao đổi và phối hợp theo từng công việc"
+    },
     reports: {
       title: "Báo cáo & thống kê",
       subtitle: "Phân tích hiệu suất theo cá nhân, phòng ban, dự án và tỷ lệ đúng hạn"
@@ -272,6 +276,7 @@
       { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
       { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
       { id: "direct", label: "Thành viên & chat 1-1", icon: "users" },
+      { id: "groups", label: "Chat nhóm công việc", icon: "chat" },
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
@@ -416,6 +421,13 @@
     document.getElementById("pageSubtitle").textContent = meta.subtitle;
 
     const main = document.getElementById("mainContent");
+    if (uiState.activeView === "groups") {
+      if (!main.querySelector("#groupChat")) {
+        main.innerHTML = window.FUTA.groupChat.render();
+        window.FUTA.groupChat.mount();
+      }
+      return;
+    }
     if (uiState.activeView === "direct") {
       if (!main.querySelector("#directChat")) {
         main.innerHTML = window.FUTA.direct.render();

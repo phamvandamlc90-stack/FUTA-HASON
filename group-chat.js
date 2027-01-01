@@ -1,0 +1,99 @@
+(function () {
+  const S = window.FUTA.store, UI = window.FUTA.ui;
+  let selected = null, groups = [], messages = [], busy = false, owner = null, error = '', signature = '';
+  const drafts = new Map();
+  const root = () => document.getElementById('groupChat');
+  function render() {
+    return `<section id="groupChat" class="dm-layout group-chat">
+      <aside class="dm-sidebar"><h3>Nhóm công việc</h3><button type="button" class="btn btn-primary" id="groupNew">+ Tạo nhóm</button>
+      <form id="groupCreate" class="hidden"><label>Tên nhóm<input class="input" name="name" required maxlength="120"></label>
+        <label>Công việc liên quan<select class="select" name="task"><option value="">Không liên kết</option>
+        ${S.getScopedTasks(S.currentUser()).map(t => `<option value="${UI.esc(t.id)}">${UI.esc(t.id + ' · ' + t.title)}</option>`).join('')}</select></label>
+        <fieldset><legend>Chọn thành viên</legend>${S.getUsers().filter(u => u.id !== S.currentUser().id && u.status === 'active').map(u => `<label class="group-member-choice"><input type="checkbox" name="member" value="${UI.esc(u.id)}"> ${UI.esc(u.name)}</label>`).join('')}</fieldset>
+        <button class="btn btn-primary" type="submit">Tạo nhóm</button> <button class="btn btn-secondary" type="button" id="groupCancel">Hủy</button></form>
+      <div id="groupList"></div></aside>
+      <div class="dm-main"><header id="groupHeading">Chọn nhóm để trao đổi</header><div id="groupMembers" class="group-members"></div><div id="groupTask" class="group-members"></div>
+      <div id="groupMessages" class="dm-messages"></div><div id="groupError" role="status"></div>
+      <form id="groupSend"><textarea id="groupInput" maxlength="4000" placeholder="Nhập nội dung trao đổi..." disabled></textarea><button class="btn btn-primary" type="submit" disabled>Gửi</button></form></div></section>`;
+  }
+  function paint() {
+    if (!root()) return;
+    const me = S.currentUser();
+    if (!me) return;
+    document.getElementById('groupList').innerHTML = groups.map(g => `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small></span></button>`).join('') || '<p>Chưa có nhóm nào.</p>';
+    const group = groups.find(g => String(g.id) === selected);
+    document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
+    document.getElementById('groupMembers').textContent = group ? (group.members || []).map(id => S.getUser(id)?.name || id).join(' · ') : '';
+    const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
+    document.getElementById('groupTask').innerHTML = task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '';
+    document.getElementById('groupInput').disabled = !group;
+    document.querySelector('#groupSend button').disabled = !group;
+    document.getElementById('groupError').textContent = error;
+    const next = JSON.stringify([selected, messages]);
+    if (next !== signature) {
+      const box = document.getElementById('groupMessages');
+      const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      box.innerHTML = messages.map(m => `<div class="dm-bubble ${m.senderId === me.id ? 'mine' : ''}"><small>${UI.esc(S.getUser(m.senderId)?.name || 'Thành viên')}</small><div>${UI.esc(m.body)}</div><small>${UI.esc(S.formatDateTime(m.time))}</small></div>`).join('') || '<p>Chưa có tin nhắn.</p>';
+      if (bottom || !signature) box.scrollTop = box.scrollHeight;
+      signature = next;
+    }
+  }
+  async function sync() {
+    if (!root() || !S.currentUser() || document.visibilityState !== 'visible' || busy) return;
+    const requested = selected, user = S.currentUser().id;
+    busy = true;
+    try {
+      const result = await S.syncGroupChat(requested);
+      if (S.currentUser()?.id !== user) return;
+      groups = result.groups || [];
+      if (requested === selected) messages = result.messages || [];
+      error = '';
+    } catch (err) {
+      error = err.code === 'PGRST202' ? 'Hãy chạy group_chat.sql trong Supabase SQL Editor.' : (err.message || 'Không tải được nhóm.');
+    } finally { busy = false; paint(); if (requested !== selected) sync(); }
+  }
+  function mount() {
+    const id = S.currentUser()?.id;
+    if (owner !== id) { owner = id; selected = null; groups = []; messages = []; drafts.clear(); error = ''; }
+    signature = '';
+    const el = root(), form = el.querySelector('#groupCreate'), input = el.querySelector('#groupInput');
+    input.value = drafts.get(selected) || '';
+    input.addEventListener('input', () => { if (selected) drafts.set(selected, input.value); });
+    el.querySelector('#groupNew').onclick = () => form.classList.toggle('hidden');
+    el.querySelector('#groupCancel').onclick = () => { form.reset(); form.classList.add('hidden'); };
+    el.addEventListener('click', e => {
+      const btn = e.target.closest('[data-group-id]');
+      if (!btn) return;
+      selected = btn.dataset.groupId; messages = []; signature = ''; error = '';
+      input.value = drafts.get(selected) || ''; paint(); sync();
+    });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(form), members = fd.getAll('member');
+      if (!members.length) { error = 'Hãy chọn ít nhất một thành viên.'; paint(); return; }
+      const button = form.querySelector('[type=submit]'); button.disabled = true;
+      try {
+        const result = await S.createGroupChat(fd.get('name'), members, fd.get('task'));
+        selected = String(result.id); messages = []; signature = ''; input.value = '';
+        form.reset(); form.classList.add('hidden'); await sync();
+      } catch (err) { error = err.message; paint(); }
+      finally { button.disabled = false; }
+    });
+    el.querySelector('#groupSend').addEventListener('submit', async e => {
+      e.preventDefault();
+      const target = selected, body = input.value.trim();
+      if (!target || !body) return;
+      const button = el.querySelector('#groupSend button'); button.disabled = true;
+      try {
+        await S.sendGroupChat(target, body);
+        if (drafts.get(target)?.trim() === body) drafts.delete(target);
+        if (selected === target && input.value.trim() === body) input.value = '';
+        await sync();
+      } catch (err) { error = err.message; paint(); }
+      finally { button.disabled = false; }
+    });
+    paint(); sync();
+  }
+  setInterval(sync, 15000);
+  window.FUTA.groupChat = { render, mount };
+})();
