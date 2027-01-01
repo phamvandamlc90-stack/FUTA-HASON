@@ -203,11 +203,7 @@
         <div class="auth-hero">
           <div>
             <div class="inline-flex" style="gap:12px">
-              <svg width="42" height="42" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="36" height="36" rx="9" fill="#F15A24"/>
-                <path d="M9 11h18v3.6H13.4v4.2h11.4v3.4H13.4V27H9V11z" fill="#fff"/>
-                <circle cx="25.5" cy="24.5" r="2.7" fill="#FFD166"/>
-              </svg>
+              <img class="auth-brand-logo" src="logo.png" alt="FUTA Hà Sơn" />
               <div>
                 <div style="font-size:19px;font-weight:800;letter-spacing:0.4px">FUTA HÀ SƠN</div>
                 <div style="font-size:12px;color:#94a3b8">Hệ thống Điều hành Công việc</div>
@@ -286,7 +282,7 @@
       .map((it) => {
         if (it.section) return `<div class="nav-section-label">${UI.esc(it.section)}</div>`;
         return `
-          <button class="nav-item ${uiState.activeView === it.id ? "active" : ""}" data-action="go-view" data-view="${it.id}">
+          <button class="nav-item ${uiState.activeView === it.id ? "active" : ""}" data-action="go-view" data-view="${it.id}" title="${UI.esc(it.label)}" aria-label="${UI.esc(it.label)}">
             <span class="nav-icon">${icon(it.icon, 18)}</span>
             <span>${UI.esc(it.label)}</span>
             ${it.badge != null ? `<span class="nav-badge ${it.badgeClass || ""}">${it.badge}</span>` : ""}
@@ -940,9 +936,23 @@
     renderModal();
   });
 
+  function setSidebarCollapsed(collapsed) {
+    document.body.classList.toggle("sidebar-collapsed", collapsed);
+    const button = document.getElementById("mobileMenuBtn");
+    button.setAttribute("aria-expanded", String(!collapsed));
+    button.title = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
+    button.setAttribute("aria-label", button.title);
+    try { localStorage.setItem("fhs_sidebar_collapsed", String(collapsed)); } catch (_) {}
+  }
+  try { setSidebarCollapsed(localStorage.getItem("fhs_sidebar_collapsed") === "true"); }
+  catch (_) { setSidebarCollapsed(false); }
   document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-    document.getElementById("sidebar").classList.add("open");
-    document.getElementById("sidebarBackdrop").classList.add("open");
+    if (window.matchMedia("(max-width: 920px)").matches) {
+      document.getElementById("sidebar").classList.add("open");
+      document.getElementById("sidebarBackdrop").classList.add("open");
+    } else {
+      setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
+    }
   });
 
   document.getElementById("sidebarCloseBtn").addEventListener("click", closeMobileSidebar);

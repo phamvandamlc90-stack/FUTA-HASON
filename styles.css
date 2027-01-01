@@ -2301,3 +2301,30 @@ table.data-table tbody tr.row-overdue:hover {
     background: #fff !important;
   }
 }
+
+/* Desktop sidebar can be reduced to its navigation icons. */
+.mobile-menu-btn { display: inline-flex; }
+@media (min-width: 921px) {
+  .sidebar-collapsed { --sidebar-w: 68px; }
+  .sidebar-collapsed .sidebar-brand { justify-content: center; padding: 16px 8px; }
+  .sidebar-collapsed .brand-text,
+  .sidebar-collapsed .role-card,
+  .sidebar-collapsed .nav-section-label,
+  .sidebar-collapsed .nav-item > span:nth-child(2),
+  .sidebar-collapsed .sidebar-footer-btn > span:nth-child(2) { display: none; }
+  .sidebar-collapsed .sidebar-nav { padding: 8px; }
+  .sidebar-collapsed .nav-item { position: relative; justify-content: center; padding: 12px 4px; }
+  .sidebar-collapsed .nav-badge { position: absolute; top: 2px; right: 2px; font-size: 9px; padding: 0 4px; }
+  .sidebar-collapsed .sidebar-footer { padding: 8px; }
+  .sidebar-collapsed .sidebar-footer-btn { justify-content: center; padding: 10px 4px; }
+}
+
+.sidebar-brand { flex-wrap: wrap; gap: 4px; }
+.brand-logo { width: 100%; }
+.brand-logo img { display: block; width: 100%; height: auto; }
+.brand-text { width: 100%; }
+.auth-brand-logo { display: block; width: min(190px, 45vw); height: auto; }
+@media (min-width: 921px) {
+  .sidebar-collapsed .brand-logo { width: 40px; height: 45px; overflow: hidden; }
+  .sidebar-collapsed .brand-logo img { width: 150px; max-width: none; }
+}
