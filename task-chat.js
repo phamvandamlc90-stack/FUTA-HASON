@@ -31,16 +31,23 @@
     return (task.comments || []).map((c,i) => {
       const id = idOf(c,i), sender = S.getUser(c.userId), original = (task.comments || []).find((x,j) => idOf(x,j) === c.replyId);
       const quote = original ? `<button type="button" class="chat-reply-quote" data-task-chat-jump="${UI.esc(c.replyId)}"><strong>${UI.esc(S.getUser(original.userId)?.name || 'Tin gốc')}</strong><span>${UI.esc(String(original.text || '').slice(0,180))}</span></button>` : '';
+      const counts = Object.entries(emojis).filter(([type]) => (c.reactions?.[type] || []).length).map(([type,emoji]) => {
+        const ids=c.reactions[type], names=ids.map(id=>S.getUser(id)?.name || id).join(', ');
+        return `<span class="task-reaction-count" title="${UI.esc(names)}">${emoji} ${ids.length}</span>`;
+      }).join('');
       const reactions = Object.entries(emojis).map(([type,emoji]) => {
-        const ids = c.reactions?.[type] || [];
-        const names = ids.map(id => S.getUser(id)?.name || id).join(', ');
-        return `<button type="button" class="task-chat-react ${ids.includes(me.id) ? 'chosen' : ''}" data-task-react="${type}" title="${UI.esc(names || 'Bày tỏ cảm xúc')}">${emoji}${ids.length ? ' ' + ids.length : ''}</button>`;
+        const ids=c.reactions?.[type] || [], names=ids.map(id=>S.getUser(id)?.name || id).join(', ');
+        const label=type==='like'?'Thích':type==='heart'?'Thả tim':'Tức giận';
+        return `<button type="button" class="task-reaction-pick ${ids.includes(me.id)?'chosen':''}" data-task-react="${type}" aria-label="${label}" title="${UI.esc(names || label)}">${emoji}</button>`;
       }).join('');
       return `<div class="chat-msg ${c.userId === me.id ? 'mine' : ''} ${c.type === 'directive' ? 'directive' : ''}" data-task-message="${UI.esc(id)}">
         ${UI.avatarHtml(c.userId,'avatar-sm')}<div class="chat-bubble"><div class="chat-msg-head"><span class="chat-sender">${UI.esc(sender?.name || 'Hệ thống')}</span>
         ${c.type === 'directive' ? '<span class="badge">Chỉ đạo</span>' : ''}<span class="chat-time">${UI.esc(S.formatDateTime(c.time))}</span></div>
         ${quote}<div class="task-chat-body">${bodyHtml(c)}</div>
-        <div class="task-chat-actions"><button type="button" data-task-reply="${UI.esc(id)}">↩ Trả lời</button>${reactions}</div></div></div>`;
+                <div class="task-chat-reaction-counts">${counts}</div>
+        <div class="task-chat-actions"><button type="button" class="task-reply-pill" data-task-reply="${UI.esc(id)}">↩ Trả lời</button>
+          <div class="task-reaction-wrap"><button type="button" class="task-reaction-toggle" data-task-reaction-toggle aria-label="Chọn cảm xúc" aria-expanded="false">☺</button>
+          <div class="task-reaction-picker" aria-label="Chọn cảm xúc">${reactions}</div></div></div></div></div>`;
     }).join('');
   }
   function draft(id) {
@@ -135,6 +142,14 @@
     }
   });
   document.addEventListener('click', async e => {
+    const toggle=e.target.closest('[data-task-reaction-toggle]');
+    document.querySelectorAll('.task-reaction-wrap.is-open').forEach(w=>{
+      if(!toggle || !w.contains(toggle)) { w.classList.remove('is-open'); w.querySelector('[data-task-reaction-toggle]')?.setAttribute('aria-expanded','false'); }
+    });
+    if(toggle) {
+      const wrap=toggle.closest('.task-reaction-wrap'), open=wrap.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded',String(open)); return;
+    }
     const tools=e.target.closest('[data-task-tools]'), insert=e.target.closest('[data-task-insert]');
     if(tools) { const panel=tools.nextElementSibling; panel.hidden=!panel.hidden; tools.setAttribute('aria-expanded',String(!panel.hidden)); return; }
     if(insert) { const f=insert.closest('form'), input=f.elements.message; input.setRangeText(insert.dataset.taskInsert==='@'?'@':insert.dataset.taskInsert,input.selectionStart,input.selectionEnd,'end'); input.focus(); input.dispatchEvent(new Event('input',{bubbles:true})); return; }
@@ -161,6 +176,8 @@
     }
     if (!form.contains(e.target)) hideMenu(form);
   });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.task-reaction-wrap.is-open').forEach(w=>{ w.classList.remove('is-open'); w.querySelector('button')?.setAttribute('aria-expanded','false'); }); });
+  document.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') { document.querySelectorAll('.chat-hub .chat-msg.is-touched').forEach(n=>n.classList.remove('is-touched')); e.target.closest('.chat-hub .chat-msg')?.classList.add('is-touched'); } });
   document.addEventListener('submit', async e => {
     const form = e.target.closest('[data-action="send-hub-chat"]'); if (!form) return;
     e.preventDefault(); e.stopImmediatePropagation();

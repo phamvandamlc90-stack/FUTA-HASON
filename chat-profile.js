@@ -23,7 +23,7 @@
     document.body.append(overlay); document.addEventListener('keydown',key,true);
   }
   document.addEventListener('click',e=>{
-    const button=e.target.closest('[data-profile-zoom],#directChat .chat-avatar');
+    const button=e.target.closest('[data-profile-zoom]');
     if(!button) return;
     const id=button.dataset.profileZoom || button.dataset.chatProfile;
     if(id) { e.preventDefault(); e.stopImmediatePropagation(); zoom(id); }

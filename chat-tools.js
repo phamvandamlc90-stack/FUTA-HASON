@@ -270,6 +270,12 @@
       finally { sending = false; }
     }, true);
   }
+  document.addEventListener('pointerdown', e => {
+    if(e.pointerType==='touch') {
+      document.querySelectorAll('.dm-bubble.is-touched').forEach(n=>n.classList.remove('is-touched'));
+      e.target.closest('.dm-bubble')?.classList.add('is-touched');
+    }
+  });
   document.addEventListener('click', async e => {
     const toggle = e.target.closest('[data-reaction-toggle]'), count = e.target.closest('[data-reaction-people]');
     if (peoplePopup && !peoplePopup.contains(e.target)) closePeople();

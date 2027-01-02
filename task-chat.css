@@ -14,3 +14,35 @@
 .task-chat-mentions button:hover, .task-chat-mentions button[aria-selected=true] { background:#eaf2ff; }
 .task-chat-mentions small { color:#64748b; }
 .chat-hub-footer textarea { min-width:0; flex:1; }
+
+/* Tin nhắn công việc */
+.chat-hub .task-chat-actions { opacity:0; pointer-events:none; display:flex; align-items:center; justify-content:flex-end; gap:6px; transition:opacity .15s; }
+.chat-hub .chat-msg:hover .task-chat-actions, .chat-hub .chat-msg:focus-within .task-chat-actions,
+.chat-hub .chat-msg.is-touched .task-chat-actions { opacity:1; pointer-events:auto; }
+.chat-hub .task-reply-pill, .chat-hub .task-reaction-toggle {
+  border:1px solid #c9d6e5; border-radius:18px; background:#fff; color:#334155; cursor:pointer;
+}
+.chat-hub .task-reply-pill { padding:4px 10px; font-size:12px; }
+.chat-hub .task-reaction-wrap { position:relative; display:inline-flex; }
+.chat-hub .task-reaction-toggle { width:28px; height:28px; padding:0; font-size:18px; line-height:1; }
+.chat-hub .task-reaction-picker {
+  position:absolute; right:0; bottom:100%; display:flex; align-items:center; gap:5px; padding:6px 9px;
+  background:#fff; border:1px solid #d5e1ee; border-radius:24px; box-shadow:0 4px 14px #0f172a2b;
+  opacity:0; visibility:hidden; pointer-events:none; z-index:20; white-space:nowrap;
+}
+.chat-hub .task-reaction-wrap.is-open .task-reaction-picker,
+.chat-hub .task-reaction-wrap:focus-within .task-reaction-picker { opacity:1; visibility:visible; pointer-events:auto; }
+@media (hover:hover) {
+  .chat-hub .task-reaction-wrap:hover .task-reaction-picker { opacity:1; visibility:visible; pointer-events:auto; }
+}
+.chat-hub .task-reaction-picker .task-reaction-pick {
+  border:0; background:transparent; padding:3px 5px; font-size:22px; line-height:1.2; border-radius:50%; cursor:pointer;
+}
+.chat-hub .task-reaction-picker .task-reaction-pick:hover, .chat-hub .task-reaction-pick.chosen { background:#e5efff; }
+.task-chat-reaction-counts { display:flex; flex-wrap:wrap; gap:4px; }
+.task-reaction-count { border:1px solid #d5e1ee; background:#fff; border-radius:14px; padding:2px 6px; font-size:12px; }
+.task-chat-reaction-counts:empty { display:none; }
+@media (hover:none) {
+  .chat-hub .task-chat-actions { opacity:0; pointer-events:none; }
+  .chat-hub .chat-msg.is-touched .task-chat-actions, .chat-hub .chat-msg:focus-within .task-chat-actions { opacity:1; pointer-events:auto; }
+}
