@@ -37,11 +37,35 @@
   }
   function inviteDialog(group, done) {
     const candidates = S.getUsers().filter(u => u.status === 'active' && !(group.members || []).includes(u.id));
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim();
     const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
-    overlay.innerHTML = `<form class="chat-profile-card chat-profile-form" role="dialog" aria-modal="true" aria-label="Mời thành viên">
-      <h3>Mời thành viên</h3><div class="group-invite-list">${candidates.map(u => `<label class="group-member-choice"><input type="checkbox" name="user" value="${UI.esc(u.id)}"> ${UI.esc(u.name)}</label>`).join('') || 'Không còn thành viên để mời.'}</div>
+    overlay.innerHTML = `<form class="chat-profile-card chat-profile-form group-invite-form" role="dialog" aria-modal="true" aria-label="Mời thành viên">
+      <h3>Mời thành viên</h3>
+      <label for="groupInviteSearch">Tìm thành viên</label>
+      <input id="groupInviteSearch" class="input" type="search" placeholder="Nhập tên để tìm nhanh..." autocomplete="off">
+      <div class="group-invite-list">${candidates.map(u => {
+        const department = S.getDept(u.deptId).name;
+        return `<label class="group-invite-row" data-search="${UI.esc(normalize(u.name))}"><input type="checkbox" name="user" value="${UI.esc(u.id)}"><span><strong>${UI.esc(u.name)}</strong><small>${UI.esc(u.phone || 'Chưa có số điện thoại')} · ${UI.esc(department)}</small></span></label>`;
+      }).join('')}</div>
+      <div class="group-invite-empty" role="status" ${candidates.length ? 'hidden' : ''}>${candidates.length ? 'Không tìm thấy thành viên phù hợp.' : 'Không còn thành viên để mời.'}</div>
+      <div class="group-invite-count" aria-live="polite"></div>
       <div class="chat-profile-error" role="status"></div><div class="chat-profile-form-actions"><button type="button" class="btn btn-secondary" data-cancel>Hủy</button><button type="submit" class="btn btn-primary" ${candidates.length ? '' : 'disabled'}>Mời vào nhóm</button></div></form>`;
-    const form = overlay.querySelector('form');
+    const form = overlay.querySelector('form'), search = form.querySelector('[type=search]');
+    const rows = Array.from(form.querySelectorAll('.group-invite-row'));
+    const updateCount = () => {
+      form.querySelector('.group-invite-count').textContent = 'Đã chọn: ' + form.querySelectorAll('input[name=user]:checked').length;
+    };
+    search.addEventListener('input', () => {
+      const query = normalize(search.value);
+      let visible = 0;
+      rows.forEach(row => {
+        const matches = row.dataset.search.includes(query);
+        row.hidden = !matches;
+        if (matches) visible++;
+      });
+      form.querySelector('.group-invite-empty').hidden = visible > 0;
+    });
+    form.addEventListener('change', updateCount); updateCount();
     const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
     const key = e => { if (e.key === 'Escape') close(); };
     form.querySelector('[data-cancel]').onclick = close;
@@ -53,7 +77,7 @@
       try { await S.inviteGroupMembers(group.id, users); close(); done(); }
       catch (err) { form.querySelector('.chat-profile-error').textContent = err.code === 'PGRST202' ? 'Hãy chạy group_leave.sql trên Supabase.' : err.message; submit.disabled = false; }
     };
-    document.body.append(overlay); document.addEventListener('keydown', key); form.querySelector('input, [data-cancel]')?.focus();
+    document.body.append(overlay); document.addEventListener('keydown', key); search.focus();
   }
   function mountMentions(input) {
     const list = document.createElement('div');

@@ -91,3 +91,13 @@
 .group-system-message { align-self:center; text-align:center; color:#64748b; background:#e2e8f0; border-radius:16px; padding:5px 12px; font-size:12px; margin:6px auto; }
 .group-kick { border:0; border-radius:50%; background:#fee2e2; color:#b91c1c; cursor:pointer; width:22px; height:22px; }
 .group-invite-list { display:grid; gap:6px; max-height:45vh; overflow:auto; }
+
+.group-invite-form { width:min(440px, 100%); }
+.chat-profile-form .group-invite-row { display:flex; flex-direction:row; align-items:center; gap:10px; padding:9px 7px; border-bottom:1px solid #e2e8f0; cursor:pointer; }
+.chat-profile-form .group-invite-row[hidden] { display:none !important; }
+.group-invite-row input[type=checkbox] { width:16px; height:16px; flex:0 0 16px; margin:0; }
+.group-invite-row span { display:grid; gap:3px; min-width:0; }
+.group-invite-row small, .group-invite-count { color:#64748b; font-size:12px; font-weight:400; }
+.group-invite-list { gap:0; }
+.group-invite-empty { color:#64748b; font-size:13px; }
+.group-invite-empty[hidden] { display:none !important; }
