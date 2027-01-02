@@ -54,6 +54,8 @@
     const preview = document.createElement('div'); preview.className = 'task-chat-preview hidden';
     const menu = document.createElement('div'); menu.className = 'task-chat-mentions hidden'; menu.setAttribute('role','listbox');
     form.prepend(preview); form.append(menu);
+    const tools=document.createElement('div'); tools.className='task-compact-tools'; tools.innerHTML='<button type="button" data-task-tools aria-expanded="false" title="Công cụ chat">＋</button><span hidden><button type="button" data-task-insert="@">Nhắc tên</button><button type="button" data-task-insert="👍">👍</button><button type="button" data-task-insert="❤️">❤️</button><button type="button" data-task-insert="😡">😡</button></span>';
+    form.insertBefore(tools,form.firstChild);
     previewReply(form);
   }
   function previewReply(form) {
@@ -133,6 +135,9 @@
     }
   });
   document.addEventListener('click', async e => {
+    const tools=e.target.closest('[data-task-tools]'), insert=e.target.closest('[data-task-insert]');
+    if(tools) { const panel=tools.nextElementSibling; panel.hidden=!panel.hidden; tools.setAttribute('aria-expanded',String(!panel.hidden)); return; }
+    if(insert) { const f=insert.closest('form'), input=f.elements.message; input.setRangeText(insert.dataset.taskInsert==='@'?'@':insert.dataset.taskInsert,input.selectionStart,input.selectionEnd,'end'); input.focus(); input.dispatchEvent(new Event('input',{bubbles:true})); return; }
     const mention = e.target.closest('[data-task-mention]'), reply = e.target.closest('[data-task-reply]'), cancel = e.target.closest('[data-task-cancel-reply]');
     const jump = e.target.closest('[data-task-chat-jump]'), react = e.target.closest('[data-task-react]');
     const form = document.querySelector('[data-action="send-hub-chat"]'); if (!form) return;

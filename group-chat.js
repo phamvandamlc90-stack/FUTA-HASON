@@ -24,24 +24,34 @@
   function showAll(group) {
     if (!group) return;
     const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
-    const me = S.currentUser();
-    const members = (group.members || []).map(id => S.getUser(id)).filter(Boolean);
-    overlay.innerHTML = `<div class="chat-profile-card group-roster" role="dialog" aria-modal="true" aria-label="Danh sách thành viên"><button type="button" class="chat-profile-close" aria-label="Đóng">×</button><h3>Thành viên nhóm</h3><p>${UI.esc(group.name)} · ${members.length} thành viên</p>
-      <div class="group-roster-list">${members.map(u => `<div class="group-roster-row">${window.FUTA.chatProfile.avatar(u.id)}<button type="button" class="group-roster-person" data-all-profile="${UI.esc(u.id)}"><strong>${UI.esc(u.name)}</strong><small>${UI.esc(S.getDept(u.deptId).name)}</small></button>${group.createdBy === me?.id && u.id !== me.id ? `<button type="button" class="group-kick" data-roster-kick="${UI.esc(u.id)}" aria-label="Mời ra khỏi nhóm" title="Mời ra khỏi nhóm">×</button>` : ''}</div>`).join('') || '<p>Không có thành viên.</p>'}</div><div class="chat-profile-error" role="status"></div></div>`;
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
-    const key = e => { if (e.key === 'Escape') close(); };
-    overlay.onclick = async e => {
-      const btn = e.target.closest('[data-all-profile]'), kick = e.target.closest('[data-roster-kick]');
-      if (btn) { close(); window.FUTA.chatProfile.show(btn.dataset.allProfile); }
-      else if (kick) {
-        const id = kick.dataset.rosterKick, name = S.getUser(id)?.name || id;
-        if (!confirm('Mời ' + name + ' ra khỏi nhóm?')) return;
-        kick.disabled = true;
-        try { await S.kickGroupMember(group.id, id); close(); await sync(); }
-        catch (err) { overlay.querySelector('.chat-profile-error').textContent = err.message || 'Không thực hiện được.'; kick.disabled = false; }
-      } else if (e.target === overlay || e.target.closest('.chat-profile-close')) close();
+    const me = S.currentUser(), members = (group.members || []).map(id => S.getUser(id)).filter(Boolean);
+    overlay.innerHTML = `<div class="chat-profile-card group-roster-v42" role="dialog" aria-modal="true" aria-label="Thành viên nhóm">
+      <button type="button" class="chat-profile-close" aria-label="Đóng">×</button>
+      <div class="roster-heading"><span class="roster-icon">👥</span><div><h3>Thành viên nhóm</h3><p>${UI.esc(group.name)} · ${members.length} người</p></div></div>
+      <input type="search" class="input roster-search" aria-label="Tìm thành viên" placeholder="Tìm tên, điện thoại, bộ phận...">
+      <div class="group-roster-list">${members.map(u => `<div class="group-roster-row" data-roster-search="${UI.esc([u.name,u.phone,S.getDept(u.deptId).name].join(' '))}">${window.FUTA.chatProfile.avatar(u.id)}
+        <button type="button" class="group-roster-person" data-all-profile="${UI.esc(u.id)}"><strong>${UI.esc(u.name)}</strong><small>${UI.esc(S.getDept(u.deptId).name)}${u.phone?' · '+UI.esc(u.phone):''}</small></button>
+        ${group.createdBy === me?.id && u.id !== me.id ? `<button type="button" class="group-kick" data-roster-kick="${UI.esc(u.id)}" aria-label="Mời ra khỏi nhóm">×</button>` : ''}</div>`).join('')}</div>
+      <p class="roster-empty" hidden>Không tìm thấy thành viên.</p><div class="chat-profile-error" role="status"></div></div>`;
+    const close = () => { overlay.remove(); document.removeEventListener('keydown',key); };
+    const key = e => { if(e.key === 'Escape') close(); };
+    overlay.querySelector('.roster-search').oninput = e => {
+      const rows = [...overlay.querySelectorAll('[data-roster-search]')]; let count=0;
+      rows.forEach(row=>{ const match=window.FUTA.directory.matches(e.target.value,[row.dataset.rosterSearch]); row.hidden=!match; if(match) count++; });
+      overlay.querySelector('.roster-empty').hidden=count>0;
     };
-    document.body.append(overlay); document.addEventListener('keydown', key); overlay.querySelector('.chat-profile-close').focus();
+    overlay.onclick = async e => {
+      const btn=e.target.closest('[data-all-profile]'), kick=e.target.closest('[data-roster-kick]');
+      if(btn) { close(); window.FUTA.chatProfile.show(btn.dataset.allProfile); }
+      else if(kick) {
+        const id=kick.dataset.rosterKick;
+        if(!confirm('Mời '+(S.getUser(id)?.name || id)+' ra khỏi nhóm?')) return;
+        kick.disabled=true;
+        try { await S.kickGroupMember(group.id,id); close(); await sync(); }
+        catch(err) { overlay.querySelector('.chat-profile-error').textContent=err.message; kick.disabled=false; }
+      } else if(e.target===overlay || e.target.closest('.chat-profile-close')) close();
+    };
+    document.body.append(overlay); document.addEventListener('keydown',key); overlay.querySelector('.roster-search').focus();
   }
   function inviteDialog(group, done) {
     const candidates = S.getUsers().filter(u => u.status === 'active' && !(group.members || []).includes(u.id));

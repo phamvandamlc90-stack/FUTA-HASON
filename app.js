@@ -415,10 +415,10 @@
       container.innerHTML = M.renderResetPasswordModal(uiState.modalEditId);
     } else if (uiState.modalType === "project-form") {
       container.classList.add("modal-sm");
-      container.innerHTML = M.renderProjectFormModal();
+      container.innerHTML = M.renderProjectFormModal(uiState.modalEditId);
     } else if (uiState.modalType === "dept-form") {
       container.classList.add("modal-sm");
-      container.innerHTML = M.renderDeptFormModal();
+      container.innerHTML = M.renderDeptFormModal(uiState.modalEditId);
     } else if (uiState.modalType === "roadmap") {
       container.innerHTML = M.renderRoadmapModal();
     }
@@ -462,7 +462,12 @@
     else if (uiState.activeView === "chat") {
       window.FUTA.taskChat.render(main, uiState, V);
     } else if (uiState.activeView === "reports") main.innerHTML = V.renderReports(uiState);
-    else if (uiState.activeView === "users") main.innerHTML = V.renderUsers(uiState);
+    else if (uiState.activeView === "users") {
+      const focused = document.activeElement?.id === 'accountSearch';
+      const start = focused ? document.activeElement.selectionStart : null, end = focused ? document.activeElement.selectionEnd : null;
+      main.innerHTML = V.renderUsers(uiState);
+      if (focused) { const input = main.querySelector('#accountSearch'); input?.focus(); try { input?.setSelectionRange(start,end); } catch (_) {} }
+    }
     else if (uiState.activeView === "org") main.innerHTML = V.renderOrg(uiState);
   }
 
@@ -588,10 +593,16 @@
     } else if (action === "open-change-password") {
       uiState.modalType = "change-pwd";
       renderModal();
+    } else if (action === "open-edit-project" || action === "open-edit-dept") {
+      uiState.modalType = action === "open-edit-project" ? "project-form" : "dept-form";
+      uiState.modalEditId = action === "open-edit-project" ? actionEl.dataset.projectId : actionEl.dataset.deptId;
+      renderModal();
     } else if (action === "open-create-project") {
+      uiState.modalEditId = null;
       uiState.modalType = "project-form";
       renderModal();
     } else if (action === "open-create-dept") {
+      uiState.modalEditId = null;
       uiState.modalType = "dept-form";
       renderModal();
     } else if (action === "close-modal") {
@@ -828,32 +839,18 @@
       renderModal();
       showToast("Đã đặt lại mật khẩu cho người dùng!");
     } else if (action === "submit-project-form") {
-      const res = await S.addProject({
-        code: fd.get("code"),
-        name: fd.get("name"),
-        targetDate: fd.get("targetDate"),
-        ownerId: fd.get("ownerId")
-      });
-      if (!res.ok) {
-        showToast(res.error, "error");
-        return;
-      }
-      uiState.modalType = null;
-      renderModal();
-      showToast(`Đã tạo dự án "${res.project.code}"!`);
+      const payload = { code:fd.get("code"), name:fd.get("name"), targetDate:fd.get("targetDate"), ownerId:fd.get("ownerId") };
+      const editing = form.dataset.editId;
+      const res = editing ? await S.editProject(editing,payload) : await S.addProject(payload);
+      if (!res.ok) { showToast(res.error,"error"); return; }
+      uiState.modalType = null; uiState.modalEditId = null; renderModal();
+      showToast(editing ? "Đã cập nhật dự án." : "Đã tạo dự án.");
     } else if (action === "submit-dept-form") {
-      const res = await S.addDepartment({
-        id: fd.get("id"),
-        name: fd.get("name"),
-        desc: fd.get("desc")
-      });
-      if (!res.ok) {
-        showToast(res.error, "error");
-        return;
-      }
-      uiState.modalType = null;
-      renderModal();
-      showToast("Đã thêm phòng ban mới!");
+      const res = await S.addDepartment({ id:fd.get("id"), name:fd.get("name"), desc:fd.get("desc"), color:form.dataset.editId ? S.getDept(form.dataset.editId).color : undefined });
+      if (!res.ok) { showToast(res.error,"error"); return; }
+      const editing = form.dataset.editId;
+      uiState.modalType = null; uiState.modalEditId = null; renderModal();
+      showToast(editing ? "Đã cập nhật phòng ban." : "Đã thêm phòng ban mới.");
     } else if (action === "submit-task-form") {
       const editId = form.dataset.editId;
       const title = (fd.get("title") || "").toString().trim();

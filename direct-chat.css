@@ -138,3 +138,22 @@
   .group-chat .dm-main #groupHeading { padding:10px; gap:8px; }
   .group-chat .dm-messages { padding:10px; }
 }
+
+.directory-filter { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; border-bottom:1px solid #e2e8f0; }
+.directory-filter .input { flex:1; min-width:180px; }
+.directory-filter small { color:#64748b; }
+[data-account-search][hidden], .group-roster-row[hidden], .roster-empty[hidden] { display:none !important; }
+.dm-search { width:100%; margin:3px 0 10px; }
+.group-roster-v42 { width:min(460px,100%); }
+.roster-heading { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.roster-heading h3 { margin:0; }
+.roster-heading p { margin:3px 0 0; }
+.roster-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#eaf2ff; font-size:21px; }
+.group-roster-v42 .group-roster-list { margin-top:8px; max-height:50vh; overflow:auto; }
+.group-roster-v42 .group-roster-row { padding:10px 4px; border-bottom:1px solid #e2e8f0; }
+.group-roster-v42 .group-roster-person { min-width:0; overflow-wrap:anywhere; }
+.group-roster-v42 .group-roster-person:hover strong { color:#2563eb; }
+.chat-tools-compact .chat-tools-toggle, .task-compact-tools button { border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#334155; cursor:pointer; padding:4px 9px; }
+.chat-tools-compact.is-collapsed [data-pick], .chat-tools-compact.is-collapsed .screen-capture-menu { display:none !important; }
+.task-compact-tools { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.task-compact-tools span:not([hidden]) { display:flex; gap:5px; }

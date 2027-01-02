@@ -493,6 +493,13 @@
     }
   }
 
+  async function editProject(id, payload) {
+    try {
+      const res = await rpc('fhs_update_project', { p_token:state.sessionToken, p_id:id, p_code:payload.code, p_name:payload.name, p_owner_id:payload.ownerId, p_target_date:payload.targetDate || '' });
+      if (!res?.ok) return { ok:false, error:res?.error || 'Không lưu được dự án.' };
+      await refresh(true); return { ok:true };
+    } catch (err) { return { ok:false, error:err.code === 'PGRST202' ? 'Hãy chạy organization_edit.sql trên Supabase.' : err.message }; }
+  }
   async function deleteProject(projectId) {
     try {
       const res = await rpc("fhs_delete_project", { p_token: state.sessionToken, p_id: projectId });
@@ -873,6 +880,7 @@
     addDepartment,
     deleteDepartment,
     addProject,
+    editProject,
     deleteProject,
     clearAllDataExceptAccounts,
     isTaskVisibleToUser,

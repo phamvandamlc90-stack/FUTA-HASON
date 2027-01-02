@@ -188,8 +188,11 @@
       }
     });
     const bar = document.createElement('div');
-    bar.className = 'chat-tools';
+    bar.className = 'chat-tools chat-tools-compact is-collapsed';
     bar.innerHTML = '<button type="button" data-pick>📎 Gửi tệp</button><div class="screen-capture-menu"><button type="button" data-screen title="Chụp vùng chọn" aria-label="Chụp vùng chọn"><span class="screen-capture-icon">Z</span></button><button type="button" data-screen-menu aria-expanded="false" aria-label="Chọn chế độ chụp">▾</button><div class="screen-capture-options" hidden><button type="button" data-capture-mode="region">Chụp vùng chọn</button><button type="button" data-capture-mode="full">Chụp toàn màn hình đã chọn</button></div></div><input type="file" hidden><span class="chat-file-status" role="status"></span><button type="button" data-clear hidden>Bỏ tệp</button>';
+    const toggleTools = document.createElement('button'); toggleTools.type='button'; toggleTools.className='chat-tools-toggle'; toggleTools.textContent='＋'; toggleTools.title='Mở công cụ chat'; toggleTools.setAttribute('aria-expanded','false');
+    toggleTools.onclick=()=>{ const collapsed=bar.classList.toggle('is-collapsed'); toggleTools.setAttribute('aria-expanded',String(!collapsed)); toggleTools.title=collapsed?'Mở công cụ chat':'Thu gọn công cụ'; };
+    bar.prepend(toggleTools);
     form.before(bar);
     const input = bar.querySelector('input'), status = bar.querySelector('.chat-file-status'), clear = bar.querySelector('[data-clear]');
     let pending = null, target = null, sending = false, reply = null;

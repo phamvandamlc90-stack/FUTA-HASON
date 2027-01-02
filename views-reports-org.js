@@ -370,6 +370,7 @@
           </div>
           ${admin ? `<button class="btn btn-sm btn-secondary" data-action="open-change-password">${icon("key", 14)} Đổi mật khẩu của tôi</button>` : ""}
         </div>
+        <div class="directory-filter"><label for="accountSearch">Tìm tài khoản</label><input id="accountSearch" class="input" type="search" placeholder="Tên, email, điện thoại, phòng ban, chức danh, cấp..." value="${UI.esc(window.FUTA.directory.getUserQuery())}"><small id="accountSearchCount">${users.filter(window.FUTA.directory.userMatch).length} kết quả</small></div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -394,7 +395,7 @@
                       : `<span class="badge st-completed">Cấp 3 · Nhân viên</span>`;
                   const isMe = u.id === me.id;
                   return `
-                    <tr>
+                    <tr data-account-search="${UI.esc(window.FUTA.directory.userValues(u).join(' '))}" ${window.FUTA.directory.userMatch(u) ? '' : 'hidden'}>
                       <td>
                         <div class="inline-flex">
                           ${UI.avatarHtml(u, "avatar-sm")}
@@ -537,7 +538,7 @@
                     <div class="dept-card">
                       <div style="display:flex;align-items:center;justify-content:space-between">
                         <span class="badge" style="background:#f1f5f9;color:${p.color}">${UI.esc(p.code)}</span>
-                        ${admin ? `<button class="btn btn-xs btn-ghost" data-action="delete-project" data-project-id="${UI.esc(p.id)}" title="Xóa dự án">${icon("trash", 12)}</button>` : ""}
+                        ${admin ? `<button class="btn btn-xs btn-ghost" data-action="open-edit-project" data-project-id="${UI.esc(p.id)}" title="Sửa dự án">${icon("edit",12)}</button><button class="btn btn-xs btn-ghost" data-action="delete-project" data-project-id="${UI.esc(p.id)}" title="Xóa dự án">${icon("trash", 12)}</button>` : ""}
                       </div>
                       <strong style="font-size:14px;color:var(--navy)">${UI.esc(p.name)}</strong>
                       <div class="text-xs muted">Phụ trách: ${UI.esc(owner ? owner.name : "Chưa gán")}${p.targetDate ? ` · Hạn ${S.formatDate(p.targetDate)}` : ""}</div>
@@ -575,7 +576,7 @@
                   </div>
                   <div class="inline-flex">
                     <span class="badge" style="background:#f1f5f9;color:var(--navy-2)">${UI.esc(d.id)}</span>
-                    ${admin ? `<button class="btn btn-xs btn-ghost" data-action="delete-dept" data-dept-id="${UI.esc(d.id)}" title="Xóa phòng ban">${icon("trash", 12)}</button>` : ""}
+                    ${admin ? `<button class="btn btn-xs btn-ghost" data-action="open-edit-dept" data-dept-id="${UI.esc(d.id)}" title="Sửa phòng ban">${icon("edit",12)}</button><button class="btn btn-xs btn-ghost" data-action="delete-dept" data-dept-id="${UI.esc(d.id)}" title="Xóa phòng ban">${icon("trash", 12)}</button>` : ""}
                   </div>
                 </div>
                 <div class="text-sm muted" style="min-height:34px">${UI.esc(d.desc || "Phòng ban trực thuộc FUTA Hà Sơn")}</div>

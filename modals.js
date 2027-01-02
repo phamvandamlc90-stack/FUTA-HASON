@@ -532,73 +532,24 @@
     `;
   }
 
-  function renderProjectFormModal() {
-    const users = S.getUsers();
-    return `
-      <div class="modal-header">
-        <h3 class="modal-title">${icon("folder", 16)} Tạo dự án mới</h3>
-        <button class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon("close", 18)}</button>
-      </div>
-      <form data-action="submit-project-form">
-        <div class="modal-body">
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Mã dự án <span class="req">*</span></label>
-              <input name="code" class="input" required placeholder="Ví dụ: CĐS-ĐĐ" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Hạn mục tiêu</label>
-              <input type="date" name="targetDate" class="input" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label">Tên dự án <span class="req">*</span></label>
-              <input name="name" class="input" required placeholder="Ví dụ: Chuyển đổi số điều độ tuyến HN – LC – Sapa" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label">Người phụ trách</label>
-              <select name="ownerId" class="select">
-                ${users.map((u) => `<option value="${u.id}">${UI.esc(u.name)} — ${UI.esc(u.role)}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-action="close-modal">Hủy</button>
-          <button type="submit" class="btn btn-primary">Tạo dự án</button>
-        </div>
-      </form>
-    `;
+  function renderProjectFormModal(id = null) {
+    const p = id ? S.getProject(id) : null, users = S.getUsers();
+    return `<div class="modal-header"><h3 class="modal-title">${icon("folder",16)} ${p ? 'Sửa dự án' : 'Tạo dự án mới'}</h3><button class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon("close",18)}</button></div>
+      <form data-action="submit-project-form" data-edit-id="${UI.esc(p?.id || '')}"><div class="modal-body"><div class="form-grid">
+      <div class="form-group"><label class="form-label">Mã dự án *</label><input name="code" class="input" required value="${UI.esc(p?.code || '')}"></div>
+      <div class="form-group"><label class="form-label">Hạn mục tiêu</label><input type="date" name="targetDate" class="input" value="${UI.esc(p?.targetDate || '')}"></div>
+      <div class="form-group full"><label class="form-label">Tên dự án *</label><input name="name" class="input" required value="${UI.esc(p?.name || '')}"></div>
+      <div class="form-group full"><label class="form-label">Người phụ trách</label><select name="ownerId" class="select">${users.map(u=>`<option value="${UI.esc(u.id)}" ${u.id===p?.ownerId?'selected':''}>${UI.esc(u.name)}</option>`).join('')}</select></div></div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-action="close-modal">Hủy</button><button type="submit" class="btn btn-primary">${p?'Lưu thay đổi':'Tạo dự án'}</button></div></form>`;
   }
-
-  function renderDeptFormModal() {
-    return `
-      <div class="modal-header">
-        <h3 class="modal-title">${icon("org", 16)} Thêm phòng ban mới</h3>
-        <button class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon("close", 18)}</button>
-      </div>
-      <form data-action="submit-dept-form">
-        <div class="modal-body">
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Mã phòng ban <span class="req">*</span></label>
-              <input name="id" class="input" required placeholder="Ví dụ: HCNS" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Tên phòng ban <span class="req">*</span></label>
-              <input name="name" class="input" required placeholder="Ví dụ: Hành chính tổng hợp" />
-            </div>
-            <div class="form-group full">
-              <label class="form-label">Mô tả chức năng</label>
-              <input name="desc" class="input" placeholder="Chức năng, nhiệm vụ chính của phòng ban..." />
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-action="close-modal">Hủy</button>
-          <button type="submit" class="btn btn-primary">Thêm phòng ban</button>
-        </div>
-      </form>
-    `;
+  function renderDeptFormModal(id = null) {
+    const d = id ? S.getDept(id) : null;
+    return `<div class="modal-header"><h3 class="modal-title">${icon("org",16)} ${d?'Sửa phòng ban':'Thêm phòng ban mới'}</h3><button class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon("close",18)}</button></div>
+      <form data-action="submit-dept-form" data-edit-id="${UI.esc(d?.id || '')}"><div class="modal-body"><div class="form-grid">
+      <div class="form-group"><label class="form-label">Mã phòng ban *</label><input name="id" class="input" required value="${UI.esc(d?.id || '')}" ${d?'readonly':''}></div>
+      <div class="form-group"><label class="form-label">Tên phòng ban *</label><input name="name" class="input" required value="${UI.esc(d?.name || '')}"></div>
+      <div class="form-group full"><label class="form-label">Mô tả chức năng</label><input name="desc" class="input" value="${UI.esc(d?.desc || '')}"></div></div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-action="close-modal">Hủy</button><button type="submit" class="btn btn-primary">${d?'Lưu thay đổi':'Thêm phòng ban'}</button></div></form>`;
   }
 
   function renderRoadmapModal() {
