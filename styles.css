@@ -2336,3 +2336,8 @@ table.data-table tbody tr.row-overdue:hover {
   .sidebar-collapsed .brand-logo { width: 40px; height: 45px; overflow: hidden; }
   .sidebar-collapsed .brand-logo img { width: 150px; max-width: none; }
 }
+
+.app-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin:0 24px; padding:12px 0 16px; border-top:1px solid var(--border,#dbe3ed); color:#64748b; font-size:12px; }
+.app-footer .app-version { font-weight:600; }
+@media print { .app-footer { display:none !important; } }
+@media (max-width:650px) { .app-footer { margin:0 14px; } }
