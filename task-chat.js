@@ -5,7 +5,7 @@
   let sending = false, activeMention = null, choices = [], choiceIndex = 0;
   const key = id => (S.currentUser()?.id || '') + ':' + id;
   const idOf = (c,i) => c.id || 'legacy_' + i;
-  const normalize = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+  const normalize = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d');
   function participants(task) {
     const related = [task];
     if (task.projectId) related.push(...S.getScopedTasks(S.currentUser()).filter(t => t.projectId === task.projectId && t.id !== task.id));

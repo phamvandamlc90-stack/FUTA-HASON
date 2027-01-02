@@ -11,6 +11,23 @@
     if (!user) return '';
     return `<button type="button" class="chat-avatar ${online ? 'is-online' : ''}" data-chat-profile="${UI.esc(id)}" aria-label="Hồ sơ ${UI.esc(user.name)}${online ? ', đang online' : ''}">${portrait(user)}</button>`;
   }
+  function zoom(id) {
+    const user=S.getUser(id); if(!user) return;
+    const overlay=document.createElement('div'); overlay.className='profile-zoom-overlay';
+    overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true'); overlay.setAttribute('aria-label','Ảnh đại diện '+user.name);
+    overlay.innerHTML=`<button type="button" data-zoom-close aria-label="Đóng">×</button><div class="profile-zoom-portrait">${portrait(user)}</div><button type="button" class="profile-zoom-details" data-zoom-profile>Xem hồ sơ</button>`;
+    const close=()=>{ overlay.remove(); document.removeEventListener('keydown',key); };
+    const key=e=>{ if(e.key==='Escape') { e.stopImmediatePropagation(); close(); } };
+    overlay.onclick=e=>{ if(e.target===overlay || e.target.closest('[data-zoom-close]')) close();
+      else if(e.target.closest('[data-zoom-profile]')) { close(); show(id); } };
+    document.body.append(overlay); document.addEventListener('keydown',key,true);
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('[data-profile-zoom],#directChat .chat-avatar');
+    if(!button) return;
+    const id=button.dataset.profileZoom || button.dataset.chatProfile;
+    if(id) { e.preventDefault(); e.stopImmediatePropagation(); zoom(id); }
+  },true);
   function show(id) {
     const user = S.getUser(id);
     if (!user) return;
@@ -19,7 +36,7 @@
     overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true'); overlay.setAttribute('aria-label','Hồ sơ thành viên');
     const phone = user.phone || '';
     overlay.innerHTML = `<div class="chat-profile-card"><button type="button" class="chat-profile-close" aria-label="Đóng">×</button>
-      <div class="chat-profile-initials">${portrait(user)}</div>
+      <button type="button" class="profile-zoom-trigger" data-profile-zoom="${UI.esc(id)}" aria-label="Phóng to ảnh đại diện"><span class="chat-profile-initials">${portrait(user)}</span></button>
       <h3>${UI.esc(user.name)}</h3><p>${UI.esc(user.role || 'Thành viên')}</p>
       ${own ? '<button type="button" class="chat-profile-edit" aria-label="Chỉnh sửa hồ sơ">✎ Chỉnh sửa</button>' : ''}
       ${own ? '' : '<button type="button" class="btn btn-primary" data-profile-message>Nhắn tin</button>'}
@@ -82,5 +99,5 @@
     const button = e.target.closest('[data-chat-profile]');
     if (button) { e.preventDefault(); e.stopPropagation(); show(button.dataset.chatProfile); }
   });
-  window.FUTA.chatProfile = { avatar, show, portrait };
+  window.FUTA.chatProfile = { avatar, show, portrait, zoom };
 })();

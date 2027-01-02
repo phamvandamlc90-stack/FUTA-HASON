@@ -388,7 +388,22 @@
       backdrop.classList.add("hidden");
       return;
     }
-    drawer.innerHTML = M.renderTaskDrawer(uiState.drawerTaskId, uiState.drawerTab);
+    const sameChat = uiState.drawerTab === 'chat' && drawer.dataset.taskId === uiState.drawerTaskId && drawer.dataset.tab === 'chat' && drawer.querySelector('[data-action="send-drawer-chat"]');
+    const template = document.createElement('template');
+    template.innerHTML = M.renderTaskDrawer(uiState.drawerTaskId, uiState.drawerTab);
+    if (sameChat) {
+      const current = drawer.querySelector('.chat-messages'), next = template.content.querySelector('.chat-messages');
+      if (current && next && current.innerHTML !== next.innerHTML) {
+        const body = drawer.querySelector('.drawer-body');
+        const bottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60, top = body.scrollTop;
+        current.innerHTML = next.innerHTML;
+        body.scrollTop = bottom ? body.scrollHeight : top;
+      }
+      const oldCount = drawer.querySelector('[data-tab="chat"]'), newCount = template.content.querySelector('[data-tab="chat"]');
+      if (oldCount && newCount && oldCount.innerHTML !== newCount.innerHTML) oldCount.innerHTML = newCount.innerHTML;
+    } else drawer.replaceChildren(template.content);
+    drawer.dataset.taskId = uiState.drawerTaskId; drawer.dataset.tab = uiState.drawerTab;
+
     drawer.classList.remove("hidden");
     backdrop.classList.remove("hidden");
   }
@@ -461,7 +476,11 @@
     else if (uiState.activeView === "overdue") main.innerHTML = V.renderOverdue(uiState);
     else if (uiState.activeView === "chat") {
       window.FUTA.taskChat.render(main, uiState, V);
-    } else if (uiState.activeView === "reports") main.innerHTML = V.renderReports(uiState);
+    } else if (uiState.activeView === "reports") {
+      const focused=document.activeElement?.id === 'reportTitle', start=focused?document.activeElement.selectionStart:0, end=focused?document.activeElement.selectionEnd:0;
+      main.innerHTML=V.renderReports(uiState);
+      if(focused) { const input=main.querySelector('#reportTitle'); input?.focus(); input?.setSelectionRange(start,end); }
+    }
     else if (uiState.activeView === "users") {
       const focused = document.activeElement?.id === 'accountSearch';
       const start = focused ? document.activeElement.selectionStart : null, end = focused ? document.activeElement.selectionEnd : null;
@@ -888,6 +907,7 @@
         reviewerId: fd.get("reviewerId"),
         startDate,
         dueDate,
+        dueTime: (fd.get("dueTime") || "").toString(),
         priority: fd.get("priority"),
         deliverable: (fd.get("deliverable") || "").toString(),
         collaboratorIds
@@ -895,7 +915,8 @@
       if (editId) {
         const prev = S.getState().tasks.find((t) => t.id === editId);
         if (prev && newAtts.length) payload.attachments = [...(prev.attachments || []), ...newAtts];
-        S.updateTask(editId, payload, `${S.currentUser().name} đã cập nhật thông tin nhiệm vụ`);
+        payload.history = [...(prev?.history || []), { text: S.currentUser().name + " đã cập nhật thông tin nhiệm vụ", time: new Date().toISOString(), dueTime: payload.dueTime }];
+        S.updateTask(editId, payload);
         showToast(`Đã cập nhật công việc ${editId}!`);
       } else {
         payload.attachments = newAtts;

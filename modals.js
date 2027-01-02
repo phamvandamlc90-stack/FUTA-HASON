@@ -350,7 +350,7 @@
 
             <div class="form-group">
               <label class="form-label">Thời hạn hoàn thành <span class="req">*</span></label>
-              <input type="date" name="dueDate" class="input" required value="${UI.esc(defaultDue)}" />
+              <div class="task-due-fields"><input type="date" name="dueDate" class="input" required value="${UI.esc(defaultDue)}" /><input type="time" name="dueTime" class="input" aria-label="Giờ kết thúc" value="${UI.esc(existing ? S.getTaskDueTime(existing) : '17:00')}" /></div>
             </div>
 
             <div class="form-group">

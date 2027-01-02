@@ -1,6 +1,6 @@
 (function () {
   const S=window.FUTA.store, UI=window.FUTA.ui;
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase().trim();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
   const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
   function html(users, selected) {
     const groups=new Map();

@@ -258,8 +258,15 @@
     return Math.round((target - now) / 86400000);
   }
 
+  function getTaskDueTime(task) {
+    const entry = [...(task?.history || [])].reverse().find(h => Object.prototype.hasOwnProperty.call(h, 'dueTime'));
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(entry?.dueTime || '') ? entry.dueTime : '';
+  }
+
   function isTaskOverdue(task) {
     if (!task || task.status === "completed" || !task.dueDate) return false;
+    const time = getTaskDueTime(task);
+    if (time && task.dueDate === todayStr()) return new Date(task.dueDate + "T" + time + ":00").getTime() < Date.now();
     return task.dueDate < todayStr();
   }
 
@@ -667,7 +674,7 @@
       deliverable: (payload.deliverable || "").trim(),
       attachments: payload.attachments || [],
       comments: [],
-      history: [{ text: `${u.name} đã tạo và giao việc cho ${getUser(payload.assigneeId || u.id)?.name || "nhân sự"}`, time: new Date().toISOString() }],
+      history: [{ dueTime: payload.dueTime || "", text: `${u.name} đã tạo và giao việc cho ${getUser(payload.assigneeId || u.id)?.name || "nhân sự"}`, time: new Date().toISOString() }],
       completedAt: null,
       delayCause: "",
       delayPlan: "",
@@ -857,6 +864,7 @@
     formatDateTime,
     diffDaysFromToday,
     isTaskOverdue,
+    getTaskDueTime,
     getDisplayStatus,
     getDepartments,
     getUsers,
@@ -879,6 +887,7 @@
     setAllowSelfRegister,
     addDepartment,
     deleteDepartment,
+    getOrgHistory: (kind,id) => rpc("fhs_org_history", {p_token:state.sessionToken,p_kind:kind,p_id:id}),
     addProject,
     editProject,
     deleteProject,

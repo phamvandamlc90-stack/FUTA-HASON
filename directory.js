@@ -1,7 +1,7 @@
 (function () {
   const S=window.FUTA.store, UI=window.FUTA.ui;
   let userQuery='';
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase().trim();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
   const matches=(query,values)=>norm(query).split(/\s+/).every(word=>norm(values.join(' ')).includes(word));
   const userValues=u=>[u.name,u.username,u.email,u.workEmail,u.phone,u.role,S.getDept(u.deptId).name,u.status,u.tier,'cấp '+u.tier];
   const userMatch=u=>matches(userQuery,userValues(u));

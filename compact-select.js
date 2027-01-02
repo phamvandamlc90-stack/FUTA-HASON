@@ -1,8 +1,8 @@
 (function () {
   let active=null, serial=0;
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase().trim();
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
   const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
-  const hints={deptId:'Tìm phòng ban...',projectId:'Tìm mã hoặc tên dự án...',assigneeId:'Tìm người phụ trách...',reviewerId:'Tìm người nghiệm thu...'};
+  const hints={deptId:'Tìm phòng ban...',projectId:'Tìm mã hoặc tên dự án...',assigneeId:'Tìm người phụ trách...',reviewerId:'Tìm người nghiệm thu...',ownerId:'Tìm người phụ trách...', 'report-dept':'Tìm phòng ban...', 'report-user':'Tìm nhân sự...', 'report-project':'Tìm dự án...', 'org-manager':'Tìm người quản lý...'};
   function close(restore=true) {
     if(!active) return;
     const a=active; active=null;
@@ -25,8 +25,8 @@
   function choose(a,index) {
     const item=a.items[index]; if(!item) return;
     a.select.selectedIndex=Number(item.dataset.index);
+    close(); a.input.value=a.select.selectedOptions[0]?.textContent.trim() || '';
     a.select.dispatchEvent(new Event('change',{bubbles:true}));
-    close(); a.input.focus();
   }
   function draw(a,query) {
     a.list.replaceChildren(); a.items=[];
@@ -50,11 +50,12 @@
     input.setAttribute('aria-expanded','true'); draw(active,''); return active;
   }
   function enhance(select) {
-    if(select.dataset.compactReady || !Object.hasOwn(hints,select.name)) return;
+    const field=select.dataset.rfilter ? 'report-'+select.dataset.rfilter : select.hasAttribute('data-org-group') ? 'org-manager' : select.name;
+    if(select.dataset.compactReady || !Object.hasOwn(hints,field)) return;
     select.dataset.compactReady='1';
     const id='compact-select-'+(++serial), wrap=document.createElement('div'); wrap.className='compact-select';
     const input=document.createElement('input'); input.type='text'; input.className='input compact-select-input'; input.id=id;
-    input.autocomplete='off'; input.placeholder=hints[select.name]; input.value=select.selectedOptions[0]?.textContent.trim() || '';
+    input.autocomplete='off'; input.placeholder=hints[field]; input.value=select.selectedOptions[0]?.textContent.trim() || '';
     input.setAttribute('role','combobox'); input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-expanded','false');
     input.setAttribute('aria-controls',id+'-list');
     const label=select.closest('.form-group')?.querySelector('label.form-label');
@@ -80,12 +81,14 @@
     arrow.addEventListener('click',()=>{ if(active?.input===input) close(); else { input.focus(); open(input,select); input.select(); } });
     select.addEventListener('change',()=>{ input.value=select.selectedOptions[0]?.textContent.trim() || ''; });
   }
-  const modal=document.getElementById('modalContainer');
+  const modal=document.getElementById('modalContainer'), main=document.getElementById('mainContent');
   function scan() {
     if(active && !active.input.isConnected) close(false);
-    modal?.querySelectorAll('form[data-action="submit-task-form"] select').forEach(enhance);
+    modal?.querySelectorAll('form[data-action="submit-task-form"] select, form[data-action="submit-project-form"] select[name=ownerId]').forEach(enhance);
+    main?.querySelectorAll('select[data-rfilter=dept],select[data-rfilter=user],select[data-rfilter=project],select[data-org-group]').forEach(enhance);
   }
   if(modal) { new MutationObserver(scan).observe(modal,{childList:true,subtree:true}); scan(); }
+  if(main) new MutationObserver(scan).observe(main,{childList:true,subtree:true});
   window.addEventListener('resize',()=>{ if(active) position(active); });
   document.addEventListener('scroll',()=>{ if(active) position(active); },true);
 })();

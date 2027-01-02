@@ -30,7 +30,7 @@
       <div class="roster-heading"><span class="roster-icon">👥</span><div><h3>Thành viên nhóm</h3><p>${UI.esc(group.name)} · ${members.length} người</p></div></div>
       <input type="search" class="input roster-search" aria-label="Tìm thành viên" placeholder="Tìm tên, điện thoại, bộ phận...">
       <div class="group-roster-list">${members.map(u => `<div class="group-roster-row" data-roster-search="${UI.esc([u.name,u.phone,S.getDept(u.deptId).name].join(' '))}">${window.FUTA.chatProfile.avatar(u.id)}
-        <button type="button" class="group-roster-person" data-all-profile="${UI.esc(u.id)}"><strong>${UI.esc(u.name)}</strong><small>${UI.esc(S.getDept(u.deptId).name)}${u.phone?' · '+UI.esc(u.phone):''}</small></button>
+        <button type="button" class="group-roster-person" data-all-profile="${UI.esc(u.id)}"><strong>${UI.esc(u.name)}</strong><small class="roster-dept">Bộ phận · ${UI.esc(S.getDept(u.deptId).name)}</small><small class="roster-phone">Điện thoại · ${UI.esc(u.phone || "Chưa cập nhật")}</small></button>
         ${group.createdBy === me?.id && u.id !== me.id ? `<button type="button" class="group-kick" data-roster-kick="${UI.esc(u.id)}" aria-label="Mời ra khỏi nhóm">×</button>` : ''}</div>`).join('')}</div>
       <p class="roster-empty" hidden>Không tìm thấy thành viên.</p><div class="chat-profile-error" role="status"></div></div>`;
     const close = () => { overlay.remove(); document.removeEventListener('keydown',key); };

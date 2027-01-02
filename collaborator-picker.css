@@ -28,3 +28,35 @@
 .collab-depts button { flex-shrink:0; }
 .collab-groups { max-height:160px; gap:5px; }
 .collab-groups section { padding:6px 8px; }
+
+.task-due-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(92px,.65fr); gap:7px; }
+.compact-select-arrow { right:14px; width:8px; height:8px; font-size:0; border-right:1.8px solid #64748b; border-bottom:1.8px solid #64748b; transform:translateY(-70%) rotate(45deg); }
+.compact-select:focus-within .compact-select-arrow { border-color:#2563eb; }
+.report-title-field { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.report-title-field .input { flex:1; min-width:180px; }
+.report-print-title { display:none; }
+.task-chat-actions, .task-compact-tools { opacity:0; transition:opacity .15s; }
+.chat-msg:hover .task-chat-actions, .chat-msg:focus-within .task-chat-actions,
+.chat-hub-footer:hover .task-compact-tools, .chat-hub-footer:focus-within .task-compact-tools { opacity:1; }
+@media (hover:none) { .task-chat-actions, .task-compact-tools { opacity:1; } }
+#directChat .chat-tools-toggle { display:inline-flex !important; opacity:1 !important; }
+.profile-zoom-trigger { border:0; padding:0; background:transparent; cursor:zoom-in; border-radius:50%; }
+.profile-zoom-overlay { position:fixed; inset:0; background:#0f172abb; z-index:1200; display:grid; place-items:center; padding:20px; }
+.profile-zoom-overlay img { width:min(440px,75vw); max-height:75vh; object-fit:contain; border-radius:16px; }
+.profile-zoom-overlay button { position:absolute; top:20px; right:20px; border:0; border-radius:50%; width:38px; height:38px; font-size:22px; cursor:pointer; }
+.group-roster-v42 .group-roster-person small { display:block; line-height:1.5; }
+.group-roster-v42 .roster-dept { color:#475569; }
+.group-roster-v42 .roster-phone { color:#64748b; }
+.org-history-list { max-height:50vh; overflow:auto; display:grid; gap:8px; }
+.org-history-entry { border:1px solid #e2e8f0; border-radius:8px; padding:9px; display:grid; gap:3px; }
+@media print { .report-print-title { display:block !important; text-align:center; font-size:20pt; margin:0 0 16pt; color:#111; } }
+
+
+select[data-compact-ready][hidden] { display:none !important; }
+.compact-select-arrow { top:0; right:0; width:34px; height:100%; border:0; transform:none; display:grid; place-items:center; }
+.compact-select-arrow::after { content:""; width:8px; height:8px; border-right:1.8px solid #64748b; border-bottom:1.8px solid #64748b; transform:translateY(-2px) rotate(45deg); }
+.compact-select:focus-within .compact-select-arrow::after { border-color:#2563eb; }
+.filter-row .compact-select { width:auto; min-width:150px; flex:1; }
+.profile-zoom-portrait { width:min(440px,75vw); aspect-ratio:1; display:grid; place-items:center; overflow:hidden; border-radius:16px; background:#dbeafe; color:#1e40af; font-size:70px; font-weight:700; }
+.profile-zoom-portrait img { width:100%; height:100%; max-height:none; object-fit:contain; }
+.profile-zoom-overlay .profile-zoom-details { top:auto; bottom:18px; right:auto; width:auto; padding:6px 12px; border-radius:8px; font-size:13px; }
