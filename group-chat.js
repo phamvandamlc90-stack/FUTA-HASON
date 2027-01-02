@@ -143,7 +143,7 @@
         <fieldset><legend>Chọn thành viên</legend>${S.getUsers().filter(u => u.id !== S.currentUser().id && u.status === 'active').map(u => `<label class="group-member-choice"><input type="checkbox" name="member" value="${UI.esc(u.id)}"> ${UI.esc(u.name)}</label>`).join('')}</fieldset>
         <button class="btn btn-primary" type="submit">Tạo nhóm</button> <button class="btn btn-secondary" type="button" id="groupCancel">Hủy</button></form>
       <div id="groupList"></div></aside>
-      <div class="dm-main"><header id="groupHeading">Chọn nhóm để trao đổi</header><input type="file" id="groupPhotoInput" accept="image/jpeg,image/png,image/webp" hidden><div id="groupMembers" class="group-members"></div><div id="groupTask" class="group-members"></div>
+      <div class="dm-main"><header id="groupHeading">Chọn nhóm để trao đổi</header><input type="file" id="groupPhotoInput" accept="image/jpeg,image/png,image/webp" hidden>
       <div id="groupMessages" class="dm-messages"></div><div id="groupError" role="status"></div>
       <form id="groupSend"><textarea id="groupInput" maxlength="4000" placeholder="Nhập nội dung trao đổi..." disabled></textarea><button class="btn btn-primary" type="submit" disabled>Gửi</button></form></div></section>`;
   }
@@ -163,10 +163,19 @@
       return `<div class="group-list-entry ${String(g.id) === selected ? 'selected' : ''}"><button type="button" class="dm-member" data-group-id="${UI.esc(g.id)}"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:g.avatarUrl, name:g.name, initials:g.name.slice(0,2).toUpperCase() })}</span><span><strong>${UI.esc(g.name)}</strong>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button><button type="button" class="group-list-roster" data-group-roster="${UI.esc(g.id)}" title="Xem danh sách thành viên">${UI.esc(summary)}</button></div>`;
     }).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
-    document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
-    document.getElementById('groupMembers').innerHTML = group ? '<button type="button" class="btn btn-sm btn-secondary" data-group-roster="'+UI.esc(group.id)+'">Xem danh sách thành viên</button>' : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
-    document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group ? '<button type="button" class="btn btn-sm btn-secondary" data-invite-group>Mời thành viên</button> <button type="button" class="btn btn-sm btn-secondary" data-group-photo>Đổi ảnh nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-leave-group>Thoát nhóm</button>' : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
+    const heading = document.getElementById('groupHeading');
+    heading.innerHTML = group
+      ? `<div class="group-heading-info"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:group.avatarUrl, name:group.name, initials:group.name.slice(0,2).toUpperCase() })}</span><div><strong>${UI.esc(group.name)}</strong><small>${(group.members || []).length} thành viên${group.taskId ? ' · ' + UI.esc(group.taskId) : ''}</small></div></div>
+        <div class="group-heading-actions">
+          <button type="button" data-invite-group>Mời thành viên</button>
+          <button type="button" data-group-photo>Đổi ảnh nhóm</button>
+          ${group.createdBy === me.id ? '<button type="button" data-rename-group>Đổi tên nhóm</button>' : ''}
+          <button type="button" data-leave-group>Thoát nhóm</button>
+          ${group.createdBy === me.id ? `<button type="button" class="group-action-danger" data-dissolve-group="${UI.esc(group.id)}">Giải tán nhóm</button>` : ''}
+          ${task ? `<button type="button" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc</button>` : ''}
+        </div>`
+      : '<div class="group-heading-info"><strong>Chọn nhóm để trao đổi</strong></div>';
     document.getElementById('groupInput').disabled = !group;
     document.querySelector('#groupSend [type=submit]').disabled = !group;
     document.getElementById('groupError').textContent = error;

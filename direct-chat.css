@@ -106,3 +106,35 @@
 .group-list-roster { max-width:calc(100% - 62px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .group-list-entry .chat-unread-badge { margin-left:auto; }
 .group-roster .chat-profile-close { z-index:1; }
+
+/* Group conversation */
+.group-chat.dm-layout { grid-template-columns:minmax(200px, 26%) minmax(0, 1fr); background:#fff; }
+.group-chat .dm-sidebar { background:#f8fafc; padding:18px 12px; }
+.group-chat .dm-sidebar h3 { padding:0 6px; margin-bottom:12px; }
+.group-chat #groupNew { margin:0 6px 14px; }
+.group-chat #groupList { display:grid; gap:5px; }
+.group-chat .group-list-entry { border:1px solid transparent; }
+.group-chat .group-list-entry.selected { background:#eaf2ff; border-color:#c9dcf5; }
+.group-chat .group-list-entry .dm-member { padding:10px 9px 1px; gap:9px; }
+.group-chat .group-list-roster { margin:0 8px 7px 53px; padding:2px 0 4px; border:0; background:transparent; color:#64748b; }
+.group-chat .dm-main { background:#fbfcfe; }
+.group-chat .dm-main #groupHeading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:12px 16px; background:#fff; box-shadow:0 1px 3px #0f172a0a; }
+.group-heading-info { display:flex; align-items:center; gap:10px; min-width:0; }
+.group-heading-info > div { display:grid; gap:2px; min-width:0; }
+.group-heading-info strong { font-size:16px; overflow-wrap:anywhere; }
+.group-heading-info small { color:#64748b; font-size:12px; font-weight:400; }
+.group-heading-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.group-heading-actions button { border:1px solid #d6e0eb; background:#fff; color:#334155; border-radius:8px; padding:6px 9px; font-size:12px; font-weight:600; cursor:pointer; }
+.group-heading-actions button:hover, .group-heading-actions button:focus-visible { background:#eff6ff; border-color:#93b4dc; }
+.group-heading-actions .group-action-danger { color:#b91c1c; border-color:#fecaca; background:#fff7f7; }
+.group-chat .dm-messages { padding:18px 20px; gap:12px; }
+.group-chat .dm-main #groupSend { background:#fff; padding:12px 16px; }
+.group-chat .chat-tools { background:#fff; }
+@media (max-width:650px) {
+  .group-chat.dm-layout { grid-template-columns:1fr; grid-template-rows:170px minmax(0,1fr); }
+  .group-chat .dm-sidebar { padding:10px; }
+  .group-chat .dm-sidebar h3 { margin-bottom:5px; }
+  .group-chat #groupNew { margin-bottom:6px; }
+  .group-chat .dm-main #groupHeading { padding:10px; gap:8px; }
+  .group-chat .dm-messages { padding:10px; }
+}
