@@ -306,6 +306,8 @@
 
             <div class="form-group">
               <label class="form-label">Phòng ban phụ trách <span class="req">*</span></label>
+              <input type="search" class="input person-select-search" data-person-filter="deptId" aria-label="Tìm phòng ban phụ trách" placeholder="Tìm tên phòng ban..." autocomplete="off">
+              <small data-filter-status></small>
               <select name="deptId" class="select" required>
                 ${departments.map((d) => `<option value="${d.id}" ${defaultDept === d.id ? "selected" : ""}>${UI.esc(d.name)}</option>`).join("")}
               </select>
@@ -313,6 +315,7 @@
 
             <div class="form-group">
               <label class="form-label">Dự án / Chương trình</label>
+              <input type="search" class="input person-select-search" data-person-filter="projectId" aria-label="Tìm dự án" placeholder="Tìm mã hoặc tên dự án..." autocomplete="off"><small data-filter-status></small>
               <select name="projectId" class="select">
                 <option value="">-- Nhiệm vụ thường xuyên --</option>
                 ${projects.map((p) => `<option value="${p.id}" ${(existing?.projectId || "") === p.id ? "selected" : ""}>${UI.esc(p.code)} — ${UI.esc(p.name)}</option>`).join("")}
@@ -321,6 +324,8 @@
 
             <div class="form-group">
               <label class="form-label">Cá nhân phụ trách chính <span class="req">*</span></label>
+              <input type="search" class="input person-select-search" data-person-filter="assigneeId" aria-label="Tìm tên người phụ trách chính" placeholder="Tìm tên người phụ trách chính..." autocomplete="off">
+              <small data-filter-status></small>
               <select name="assigneeId" class="select" required>
                 ${users
                   .map(
@@ -333,6 +338,8 @@
 
             <div class="form-group">
               <label class="form-label">Người nghiệm thu</label>
+              <input type="search" class="input person-select-search" data-person-filter="reviewerId" aria-label="Tìm tên người nghiệm thu" placeholder="Tìm tên người nghiệm thu..." autocomplete="off">
+              <small data-filter-status></small>
               <select name="reviewerId" class="select">
                 ${users
                   .map(
@@ -367,24 +374,12 @@
               <input type="file" name="attachment" class="input" style="padding:5px 8px" multiple />
             </div>
 
-            <div class="form-group full">
+<div class="form-group full">
               <label class="form-label">Người phối hợp thực hiện</label>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--border);border-radius:8px;max-height:110px;overflow-y:auto;background:var(--surface-alt)">
-                ${users
-                  .map((x) => {
-                    const checked = (existing?.collaboratorIds || []).includes(x.id);
-                    return `
-                      <label class="inline-flex text-xs" style="background:#fff;border:1px solid var(--border);padding:4px 8px;border-radius:99px;cursor:pointer">
-                        <input type="checkbox" name="collaborators" value="${x.id}" ${checked ? "checked" : ""} />
-                        ${UI.esc(x.name)} (${UI.esc(x.deptId)})
-                      </label>
-                    `;
-                  })
-                  .join("")}
-              </div>
+              ${window.FUTA.collaboratorPicker.html(users, existing?.collaboratorIds || [])}
             </div>
 
-            <div class="form-group full">
+                        <div class="form-group full">
               <label class="form-label">Kết quả đầu ra cần đạt</label>
               <textarea name="deliverable" class="textarea" style="min-height:60px" placeholder="Ví dụ: Biên bản nghiệm thu có chữ ký xác nhận, báo cáo Excel tổng hợp số liệu...">${UI.esc(existing ? existing.deliverable : "")}</textarea>
             </div>
