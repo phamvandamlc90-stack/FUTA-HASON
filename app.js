@@ -68,6 +68,10 @@
       title: "Báo cáo & thống kê",
       subtitle: "Phân tích hiệu suất theo cá nhân, phòng ban, dự án và tỷ lệ đúng hạn"
     },
+    executive: {
+      title: "Điều hành & KPI",
+      subtitle: "KPI, nhật ký chỉ đạo, cảnh báo và tổng hợp báo cáo"
+    },
     users: {
       title: "Tài khoản & phân quyền",
       subtitle: "Tạo tài khoản, đặt lại mật khẩu, khóa/mở khóa và quản lý phân quyền 3 cấp"
@@ -242,22 +246,14 @@
   function renderRoleCard() {
     const user = S.currentUser();
     if (!user) return;
-    const tierClass = user.tier === 1 ? "role-tier-1" : user.tier === 2 ? "role-tier-2" : "role-tier-3";
     const tierName = user.tier === 1 ? "Cấp 1 · Quản trị" : user.tier === 2 ? "Cấp 2 · Trưởng phòng" : "Cấp 3 · Nhân viên";
 
     document.getElementById("roleCard").innerHTML = `
-      <div class="role-card-label">
-        <span>Đang đăng nhập</span>
-        <span class="role-tier-pill ${tierClass}">${tierName}</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        ${window.FUTA.chatProfile.avatar(user.id)}
-        <div style="min-width:0">
-          <div style="font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.name)}</div>
-          <div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${UI.esc(user.role)}</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:1px">${UI.esc(S.getDept(user.deptId).name)}</div>
-        </div>
-      </div>
+      ${window.FUTA.chatProfile.avatar(user.id)}
+      <button type="button" class="top-profile-name" data-chat-profile="${UI.esc(user.id)}" title="Xem hồ sơ cá nhân">
+        <strong>${UI.esc(user.name)}</strong>
+        <small>${UI.esc(tierName)}</small>
+      </button>
     `;
   }
 
@@ -280,6 +276,7 @@
       { id: "groups", label: "Chat nhóm công việc", icon: "chat", badge: window.FUTA.chatUnread?.groupCount() || null, badgeClass: "warn" },
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
+      { id: "executive", label: "Điều hành & KPI", icon: "chart" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
       { id: "org", label: "Phòng ban & dự án", icon: "org" }
     ];
@@ -441,6 +438,9 @@
       return;
     }
     if (uiState.activeView === "dashboard") main.innerHTML = V.renderDashboard(uiState);
+    else if (uiState.activeView === "executive") {
+      if (!main.querySelector('#execDirective')?.contains(document.activeElement)) main.innerHTML = window.FUTA.executive.render();
+    }
     else if (uiState.activeView === "tasks") main.innerHTML = V.renderTasks(uiState);
     else if (uiState.activeView === "mytasks") main.innerHTML = V.renderMyTasks(uiState);
     else if (uiState.activeView === "overdue") main.innerHTML = V.renderOverdue(uiState);
@@ -1023,6 +1023,10 @@
     if (!S.currentUser() || !S.getUser(e.detail?.id) || e.detail.id === S.currentUser().id) return;
     navigate('direct');
     window.FUTA.direct.select(e.detail.id);
+  });
+  document.addEventListener('fhs-exec-alert', e => {
+    const items = e.detail || [];
+    if (items.length) showToast(`Cảnh báo công việc: ${items[0].id} · ${items[0].reason}${items.length > 1 ? ' và ' + (items.length-1) + ' cảnh báo khác' : ''}`, 'warning');
   });
   S.subscribe(() => renderAll());
   document.addEventListener('fhs-unread-change', e => {
