@@ -388,6 +388,12 @@
               <label class="form-label">Kết quả đầu ra cần đạt</label>
               <textarea name="deliverable" class="textarea" style="min-height:60px" placeholder="Ví dụ: Biên bản nghiệm thu có chữ ký xác nhận, báo cáo Excel tổng hợp số liệu...">${UI.esc(existing ? existing.deliverable : "")}</textarea>
             </div>
+            ${existing ? '' : `<div class="form-group full">
+              <label class="inline-flex"><input type="checkbox" name="recurring"> Lặp lại công việc hàng tháng</label>
+              <small class="muted">Ngày hạn đầu tiên là ngày lặp hàng tháng. Tháng thiếu ngày này sẽ dùng ngày cuối tháng.</small>
+              <label class="form-label">Nhắc trước hạn (ngày)</label>
+              <input type="number" name="leadDays" class="input" min="0" max="30" value="3" />
+            </div>`}
           </div>
         </div>
 

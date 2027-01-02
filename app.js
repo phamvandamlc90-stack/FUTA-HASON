@@ -72,6 +72,10 @@
       title: "Điều hành & KPI",
       subtitle: "KPI, nhật ký chỉ đạo, cảnh báo và tổng hợp báo cáo"
     },
+    recurring: {
+      title: "Việc định kỳ",
+      subtitle: "Theo dõi lịch giao việc và nhắc hạn hàng tháng"
+    },
     users: {
       title: "Tài khoản & phân quyền",
       subtitle: "Tạo tài khoản, đặt lại mật khẩu, khóa/mở khóa và quản lý phân quyền 3 cấp"
@@ -277,6 +281,7 @@
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
       { id: "executive", label: "Điều hành & KPI", icon: "chart" },
+      { id: "recurring", label: "Việc định kỳ", icon: "history" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
       { id: "org", label: "Phòng ban & dự án", icon: "org" }
     ];
@@ -438,6 +443,12 @@
       return;
     }
     if (uiState.activeView === "dashboard") main.innerHTML = V.renderDashboard(uiState);
+    else if (uiState.activeView === "recurring") {
+      if (!main.querySelector('#recurringPanel')) {
+        main.innerHTML = window.FUTA.recurring.render();
+        window.FUTA.recurring.mount();
+      }
+    }
     else if (uiState.activeView === "executive") {
       if (!main.querySelector('#execDirective')?.contains(document.activeElement)) main.innerHTML = window.FUTA.executive.render();
     }
@@ -889,8 +900,24 @@
         showToast(`Đã cập nhật công việc ${editId}!`);
       } else {
         payload.attachments = newAtts;
-        const created = S.addTask(payload);
-        showToast(`Đã tạo và giao nhiệm vụ ${created.id}!`);
+        if (fd.get('recurring')) {
+          const lead = Number(fd.get('leadDays'));
+          if (!Number.isInteger(lead) || lead < 0 || lead > 30 || dueDate < S.todayStr()) {
+            showToast('Hạn đầu tiên phải từ hôm nay và số ngày nhắc từ 0 đến 30.', 'error'); return;
+          }
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const created = await S.createRecurring(payload, lead);
+            showToast('Đã tạo lịch hàng tháng và công việc ' + created.id);
+          } catch (err) {
+            showToast(err.code === 'PGRST202' ? 'Hãy chạy recurring_tasks.sql trên Supabase.' : err.message, 'error');
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+        } else {
+          const created = S.addTask(payload);
+          showToast(`Đã tạo và giao nhiệm vụ ${created.id}!`);
+        }
       }
       uiState.modalType = null;
       uiState.modalEditId = null;
