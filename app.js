@@ -275,13 +275,13 @@
       { id: "mytasks", label: "Việc cá nhân & nhóm", icon: "myTasks", badge: myCount > 0 ? myCount : null, badgeClass: "warn" },
       { section: "GIÁM SÁT & PHỐI HỢP" },
       { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
+      { id: "recurring", label: "Việc định kỳ", icon: "history" },
       { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
       { id: "direct", label: "Thành viên & chat 1-1", icon: "users", badge: window.FUTA.chatUnread?.directCount() || null, badgeClass: "warn" },
       { id: "groups", label: "Chat nhóm công việc", icon: "chat", badge: window.FUTA.chatUnread?.groupCount() || null, badgeClass: "warn" },
       { section: "PHÂN TÍCH & QUẢN TRỊ" },
       { id: "reports", label: "Báo cáo & thống kê", icon: "chart" },
       { id: "executive", label: "Điều hành & KPI", icon: "chart" },
-      { id: "recurring", label: "Việc định kỳ", icon: "history" },
       { id: "users", label: "Tài khoản & mật khẩu", icon: "users", badge: S.getUsers().length },
       { id: "org", label: "Phòng ban & dự án", icon: "org" }
     ];

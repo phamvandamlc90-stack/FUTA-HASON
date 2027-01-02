@@ -3,6 +3,40 @@
   const mounted = new WeakMap();
   const replyForms = new Map();
   const reactions = { like:'👍', heart:'❤️', angry:'😡' };
+  let peoplePopup = null;
+  function closePeople() { peoplePopup?.remove(); peoplePopup = null; }
+  function closePickers() {
+    document.querySelectorAll('.chat-reaction-picker:not(.hidden)').forEach(p => {
+      p.classList.add('hidden'); p.parentElement.querySelector('[data-reaction-toggle]')?.setAttribute('aria-expanded','false');
+    });
+  }
+  async function showPeople(kind, id, filter, rect) {
+    closePeople();
+    const target = replyForms.get(kind)?.target(); if (!target) return;
+    const popup = document.createElement('div'); popup.className = 'chat-people-popup';
+    popup.setAttribute('role','dialog'); popup.setAttribute('aria-label','Người bày tỏ cảm xúc');
+    popup.innerHTML = '<strong>Người bày tỏ cảm xúc</strong><button type="button" class="chat-people-close" aria-label="Đóng">×</button><p>Đang tải...</p>';
+    document.body.append(popup); peoplePopup = popup;
+    const place = () => {
+      const w = popup.offsetWidth, h = popup.offsetHeight;
+      popup.style.left = Math.max(8, Math.min(innerWidth-w-8, rect.right-w)) + 'px';
+      popup.style.top = Math.max(8, rect.top-h-6 >= 8 ? rect.top-h-6 : Math.min(innerHeight-h-8,rect.bottom+6)) + 'px';
+    };
+    popup.querySelector('button').onclick = closePeople; place();
+    try {
+      const rows = await S.chatReactionPeople(kind,target,id);
+      if (peoplePopup !== popup) return;
+      const list = rows.filter(r => !filter || r.reaction === filter);
+      popup.querySelector('p').innerHTML = list.length
+        ? list.map(r => `<span class="chat-person-row"><span>${reactions[r.reaction] || ''}</span> ${UI.esc(r.name)}</span>`).join('')
+        : 'Chưa có cảm xúc.';
+    } catch (err) {
+      if (peoplePopup !== popup) return;
+      popup.querySelector('p').textContent = err.code === 'PGRST202' ? 'Hãy chạy chat_reaction_people.sql.' : 'Không tải được danh sách.';
+    }
+    place();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePeople(); closePickers(); } });
   const imageCache = new Map();
   let cacheOwner = S.currentUser()?.id || null;
   S.subscribe(() => {
@@ -120,12 +154,17 @@
       <strong>${UI.esc(S.getUser(m.reply.senderId)?.name || 'Tin nhắn gốc')}</strong>
       <span>${UI.esc(m.reply.recalled ? 'Đã thu hồi' : m.reply.body || 'Tệp đính kèm')}</span></button>` : '';
     const buttons = Object.entries(reactions).map(([key, emoji]) => {
-      const r = (m.reactions || []).find(x => x.type === key);
-      return `<button type="button" class="chat-react ${r?.mine ? 'chosen' : ''}" data-chat-react="${kind}:${m.id}:${key}" aria-pressed="${!!r?.mine}" title="${key === 'like' ? 'Thích' : key === 'heart' ? 'Thả tim' : 'Tức giận'}">${emoji}${r?.count ? ' ' + r.count : ''}</button>`;
+      return `<button type="button" class="chat-reaction-pick" data-chat-react="${kind}:${m.id}:${key}" title="${key === 'like' ? 'Thích' : key === 'heart' ? 'Thả tim' : 'Tức giận'}">${emoji}</button>`;
     }).join('');
-    return `<div ${anchor}>${quote}${body}${file}<div class="chat-message-actions">
+    const counts = Object.entries(reactions).map(([key, emoji]) => {
+      const r = (m.reactions || []).find(x => x.type === key);
+      return r?.count ? `<button type="button" class="chat-reaction-count ${r.mine ? 'chosen' : ''}" data-reaction-people="${kind}:${m.id}:${key}" title="Xem người bày tỏ cảm xúc">${emoji} ${r.count}</button>` : '';
+    }).join('');
+    return `<div ${anchor}>${quote}${body}${file}<div class="chat-message-footer"><div class="chat-message-actions">
       <button type="button" class="chat-reply-btn" data-chat-reply="${kind}:${m.id}" data-excerpt="${UI.esc(String(m.body || 'Tệp đính kèm').slice(0,180))}" data-sender="${UI.esc(m.senderId)}">Trả lời</button>
-      ${buttons}${recall}</div></div>`;
+      ${recall}</div><div class="chat-reaction-corner">${counts}
+      <button type="button" class="chat-reaction-toggle" data-reaction-toggle aria-label="Chọn cảm xúc" aria-expanded="false">☺</button>
+      <div class="chat-reaction-picker hidden">${buttons}</div></div></div></div>`;
   }
   function mount(form, kind, getTarget) {
     if (!form || mounted.has(form)) return;
@@ -229,6 +268,17 @@
     }, true);
   }
   document.addEventListener('click', async e => {
+    const toggle = e.target.closest('[data-reaction-toggle]'), count = e.target.closest('[data-reaction-people]');
+    if (peoplePopup && !peoplePopup.contains(e.target)) closePeople();
+    if (toggle) {
+      const picker = toggle.parentElement.querySelector('.chat-reaction-picker'), open = picker.classList.contains('hidden');
+      closePickers(); picker.classList.toggle('hidden', !open); toggle.setAttribute('aria-expanded', String(open)); return;
+    }
+    if (count) {
+      const [kind,id,filter] = count.dataset.reactionPeople.split(':');
+      closePickers(); await showPeople(kind,id,filter,count.getBoundingClientRect()); return;
+    }
+    if (!e.target.closest('.chat-reaction-picker')) closePickers();
     const replyBtn = e.target.closest('[data-chat-reply]'), react = e.target.closest('[data-chat-react]'), jump = e.target.closest('[data-chat-jump]');
     if (replyBtn || react || jump) {
       try {
@@ -238,7 +288,10 @@
         } else if (react) {
           const [kind,id,reaction] = react.dataset.chatReact.split(':');
           const target = replyForms.get(kind)?.target(); if (!target) return;
+          const rect = react.closest('.chat-reaction-corner').getBoundingClientRect();
+          closePickers();
           await S.chatReact(kind, target, id, reaction); refreshChats();
+          await showPeople(kind,id,null,rect);
         } else {
           const [kind,id] = jump.dataset.chatJump.split(':');
           const node = document.querySelector(`[data-chat-message="${kind}:${id}"]`);

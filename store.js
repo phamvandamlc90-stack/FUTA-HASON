@@ -875,6 +875,7 @@
     chatInbox: () => rpc('fhs_chat_inbox', { p_token: state.sessionToken }),
     chatReplySend: (kind, target, id, body) => rpc('fhs_chat_reply_send', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_original: Number(id), p_body: body }),
     chatReact: (kind, target, id, reaction) => rpc('fhs_chat_react', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_message: Number(id), p_reaction: reaction }),
+    chatReactionPeople: (kind, target, id) => rpc('fhs_chat_reaction_people', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_message: Number(id) }),
     chatOriginal: (kind, target, id) => rpc('fhs_chat_original', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_id: Number(id) }),
     chatRecall: (kind, id) => rpc('fhs_chat_recall', { p_token: state.sessionToken, p_kind: kind, p_id: Number(id) }),
     dissolveGroup: (id) => rpc('fhs_group_dissolve', { p_token: state.sessionToken, p_group: Number(id) }),
