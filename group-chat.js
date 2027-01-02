@@ -24,16 +24,24 @@
   function showAll(group) {
     if (!group) return;
     const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
-    overlay.innerHTML = `<div class="chat-profile-card" role="dialog" aria-modal="true" aria-label="Thành viên được nhắc"><button type="button" class="chat-profile-close" aria-label="Đóng">×</button><h3>Thành viên được nhắc</h3>
-      ${(group.members || []).map(id => S.getUser(id)).filter(Boolean).map(u => `<p><button type="button" class="btn btn-secondary" data-all-profile="${UI.esc(u.id)}">${UI.esc(u.name)}</button></p>`).join('')}</div>`;
+    const me = S.currentUser();
+    const members = (group.members || []).map(id => S.getUser(id)).filter(Boolean);
+    overlay.innerHTML = `<div class="chat-profile-card group-roster" role="dialog" aria-modal="true" aria-label="Danh sách thành viên"><button type="button" class="chat-profile-close" aria-label="Đóng">×</button><h3>Thành viên nhóm</h3><p>${UI.esc(group.name)} · ${members.length} thành viên</p>
+      <div class="group-roster-list">${members.map(u => `<div class="group-roster-row">${window.FUTA.chatProfile.avatar(u.id)}<button type="button" class="group-roster-person" data-all-profile="${UI.esc(u.id)}"><strong>${UI.esc(u.name)}</strong><small>${UI.esc(S.getDept(u.deptId).name)}</small></button>${group.createdBy === me?.id && u.id !== me.id ? `<button type="button" class="group-kick" data-roster-kick="${UI.esc(u.id)}" aria-label="Mời ra khỏi nhóm" title="Mời ra khỏi nhóm">×</button>` : ''}</div>`).join('') || '<p>Không có thành viên.</p>'}</div><div class="chat-profile-error" role="status"></div></div>`;
     const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
     const key = e => { if (e.key === 'Escape') close(); };
-    overlay.onclick = e => {
-      const btn = e.target.closest('[data-all-profile]');
+    overlay.onclick = async e => {
+      const btn = e.target.closest('[data-all-profile]'), kick = e.target.closest('[data-roster-kick]');
       if (btn) { close(); window.FUTA.chatProfile.show(btn.dataset.allProfile); }
-      else if (e.target === overlay || e.target.closest('.chat-profile-close')) close();
+      else if (kick) {
+        const id = kick.dataset.rosterKick, name = S.getUser(id)?.name || id;
+        if (!confirm('Mời ' + name + ' ra khỏi nhóm?')) return;
+        kick.disabled = true;
+        try { await S.kickGroupMember(group.id, id); close(); await sync(); }
+        catch (err) { overlay.querySelector('.chat-profile-error').textContent = err.message || 'Không thực hiện được.'; kick.disabled = false; }
+      } else if (e.target === overlay || e.target.closest('.chat-profile-close')) close();
     };
-    document.body.append(overlay); document.addEventListener('keydown', key);
+    document.body.append(overlay); document.addEventListener('keydown', key); overlay.querySelector('.chat-profile-close').focus();
   }
   function inviteDialog(group, done) {
     const candidates = S.getUsers().filter(u => u.status === 'active' && !(group.members || []).includes(u.id));
@@ -42,10 +50,10 @@
     overlay.innerHTML = `<form class="chat-profile-card chat-profile-form group-invite-form" role="dialog" aria-modal="true" aria-label="Mời thành viên">
       <h3>Mời thành viên</h3>
       <label for="groupInviteSearch">Tìm thành viên</label>
-      <input id="groupInviteSearch" class="input" type="search" placeholder="Nhập tên để tìm nhanh..." autocomplete="off">
+      <input id="groupInviteSearch" class="input" type="search" placeholder="Tìm theo tên, số điện thoại, bộ phận..." autocomplete="off">
       <div class="group-invite-list">${candidates.map(u => {
         const department = S.getDept(u.deptId).name;
-        return `<label class="group-invite-row" data-search="${UI.esc(normalize(u.name))}"><input type="checkbox" name="user" value="${UI.esc(u.id)}"><span><strong>${UI.esc(u.name)}</strong><small>${UI.esc(u.phone || 'Chưa có số điện thoại')} · ${UI.esc(department)}</small></span></label>`;
+        return `<label class="group-invite-row" data-search="${UI.esc(normalize([u.name, u.phone, department].join(" ")))}" data-phone="${UI.esc(String(u.phone || "").replace(/\D/g, ""))}"><input type="checkbox" name="user" value="${UI.esc(u.id)}"><span><strong>${UI.esc(u.name)}</strong><small>${UI.esc(u.phone || 'Chưa có số điện thoại')} · ${UI.esc(department)}</small></span></label>`;
       }).join('')}</div>
       <div class="group-invite-empty" role="status" ${candidates.length ? 'hidden' : ''}>${candidates.length ? 'Không tìm thấy thành viên phù hợp.' : 'Không còn thành viên để mời.'}</div>
       <div class="group-invite-count" aria-live="polite"></div>
@@ -59,7 +67,8 @@
       const query = normalize(search.value);
       let visible = 0;
       rows.forEach(row => {
-        const matches = row.dataset.search.includes(query);
+        const digits = /^[\d+ () .-]+$/.test(query) ? query.replace(/\D/g, '') : '';
+        const matches = row.dataset.search.includes(query) || (digits && row.dataset.phone.includes(digits));
         row.hidden = !matches;
         if (matches) visible++;
       });
@@ -149,11 +158,13 @@
       (latest.get(String(b.id)) || 0) - (latest.get(String(a.id)) || 0)
     ).map(g => {
       const item = unread.get(String(g.id)), count = Number(item?.count || 0);
-      return `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:g.avatarUrl, name:g.name, initials:g.name.slice(0,2).toUpperCase() })}</span><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button>`;
+      const members = (g.members || []).map(id => S.getUser(id)).filter(Boolean);
+      const summary = members.length ? members[0].name + (members.length > 1 ? ' + ' + (members.length - 1) + ' người khác' : '') : 'Chưa có thành viên';
+      return `<div class="group-list-entry ${String(g.id) === selected ? 'selected' : ''}"><button type="button" class="dm-member" data-group-id="${UI.esc(g.id)}"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:g.avatarUrl, name:g.name, initials:g.name.slice(0,2).toUpperCase() })}</span><span><strong>${UI.esc(g.name)}</strong>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button><button type="button" class="group-list-roster" data-group-roster="${UI.esc(g.id)}" title="Xem danh sách thành viên">${UI.esc(summary)}</button></div>`;
     }).join('') || '<p>Chưa có nhóm nào.</p>';
     const group = groups.find(g => String(g.id) === selected);
     document.getElementById('groupHeading').textContent = group ? group.name + (group.taskId ? ' · ' + group.taskId : '') : 'Chọn nhóm để trao đổi';
-    document.getElementById('groupMembers').innerHTML = group ? (group.members || []).map(id => `<span class="chat-member-chip">${window.FUTA.chatProfile.avatar(id)}<button type="button" data-chat-profile="${UI.esc(id)}">${UI.esc(S.getUser(id)?.name || id)}</button>${group.createdBy === me.id && id !== me.id ? `<button type="button" class="group-kick" data-kick-member="${UI.esc(id)}" title="Mời ra khỏi nhóm">×</button>` : ''}</span>`).join('') : '';
+    document.getElementById('groupMembers').innerHTML = group ? '<button type="button" class="btn btn-sm btn-secondary" data-group-roster="'+UI.esc(group.id)+'">Xem danh sách thành viên</button>' : '';
     const task = group?.taskId && S.getScopedTasks(me).find(t => t.id === group.taskId);
     document.getElementById('groupTask').innerHTML = (task ? `<button class="btn btn-sm btn-secondary" data-action="open-task" data-task-id="${UI.esc(task.id)}">Xem công việc ${UI.esc(task.id)}</button>` : '') + (group ? '<button type="button" class="btn btn-sm btn-secondary" data-invite-group>Mời thành viên</button> <button type="button" class="btn btn-sm btn-secondary" data-group-photo>Đổi ảnh nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-leave-group>Thoát nhóm</button>' : '') + (group?.createdBy === me.id ? `<button type="button" class="btn btn-sm btn-secondary" data-rename-group>Đổi tên nhóm</button> <button type="button" class="btn btn-sm btn-danger-soft" data-dissolve-group="${group.id}">Giải tán nhóm</button>` : '');
     document.getElementById('groupInput').disabled = !group;
@@ -215,6 +226,8 @@
     };
     el.addEventListener('click', async e => {
       const group = groups.find(g => String(g.id) === selected);
+      const roster = e.target.closest('[data-group-roster]');
+      if (roster) { showAll(groups.find(g => String(g.id) === roster.dataset.groupRoster)); return; }
       if (group && e.target.closest('[data-invite-group]')) { inviteDialog(group, sync); return; }
       if (group && e.target.closest('[data-leave-group]')) {
         const note = group.createdBy === S.currentUser().id ? ' Nếu bạn là trưởng nhóm, vai trò sẽ chuyển cho một thành viên còn lại.' : '';

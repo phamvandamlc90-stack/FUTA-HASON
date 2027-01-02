@@ -101,3 +101,8 @@
 .group-invite-list { gap:0; }
 .group-invite-empty { color:#64748b; font-size:13px; }
 .group-invite-empty[hidden] { display:none !important; }
+
+.group-list-entry .dm-member > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+.group-list-roster { max-width:calc(100% - 62px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.group-list-entry .chat-unread-badge { margin-left:auto; }
+.group-roster .chat-profile-close { z-index:1; }
