@@ -27,3 +27,11 @@
 .notice-detail { margin-top:14px; }
 .notice-detail-body { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0; }
 .notice-error, .notice-form-error { color:#b91c1c; font-size:13px; margin:0; }
+
+.notice-audience { min-width:0; border:1px solid #dbe3ed; border-radius:9px; padding:9px; display:flex; flex-wrap:wrap; gap:7px 12px; }
+.notice-audience legend { font-size:13px; font-weight:650; color:#334155; padding:0 5px; }
+.notice-audience label { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:400; }
+.notice-audience-users { display:flex; flex-wrap:wrap; gap:6px; max-height:130px; overflow:auto; }
+.notice-audience-users label { background:#f1f5f9; border-radius:14px; padding:4px 7px; }
+.notice-audience-users label[hidden] { display:none !important; }
+.notice-audience-summary { display:grid; gap:4px; border-top:1px solid #e2e8f0; padding-top:9px; font-size:13px; color:#475569; overflow-wrap:anywhere; }
