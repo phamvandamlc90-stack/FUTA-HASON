@@ -4,7 +4,7 @@
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d');
   const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
   const root=()=>document.getElementById('noticePanel');
-  const safeError=err=>err.code==='PGRST202'?'Hãy chạy department_notices.sql trên Supabase.':err.message || 'Không tải được thông báo.';
+  const safeError=err=>err.code==='PGRST202'?'Hãy chạy department_notice_updates.sql trên Supabase sau department_notices.sql.':err.message || 'Không tải được thông báo.';
   function unpack(row) {
     try { const v=JSON.parse(row.body); if(v && v.noticeFormat===1 && typeof v.text==='string') return {...row,body:v.text,viewerIds:Array.isArray(v.viewerIds)?v.viewerIds:[],departmentIds:Array.isArray(v.departmentIds)?v.departmentIds:[]}; }
     catch(_) {}
@@ -52,58 +52,69 @@
     document.body.append(layer); document.addEventListener('keydown',key); layer.querySelector('[data-notice-close]').focus();
     return {layer,close};
   }
-  function create() {
-    const departments=S.getDepartments(), me=S.currentUser();
-    const dialog=overlay('Soạn thông báo',`<form class="notice-form">
-      <label>Tiêu đề <input name="title" class="input" required maxlength="200" placeholder="Nhập tiêu đề thông báo"></label>
-      <label>Bộ phận <select name="dept" class="select" required><option value="">Chọn bộ phận</option>${departments.map(d=>`<option value="${UI.esc(d.id)}" ${d.id===me?.deptId?'selected':''}>${UI.esc(d.name)}</option>`).join('')}</select></label>
-      <fieldset class="notice-audience"><legend>Bộ phận nhận thêm</legend>
-        ${departments.map(d=>`<label><input type="checkbox" name="extraDept" value="${UI.esc(d.id)}"> ${UI.esc(d.name)}</label>`).join('')}</fieldset>
+  async function readPdf(file) {
+    if(!/\.pdf$/i.test(file.name) || file.size>5*1024*1024) throw Error('Chọn file PDF tối đa 5 MB mỗi tệp.');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-') throw Error('File đã chọn không phải PDF.');
+    let binary=''; for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {name:file.name,data:btoa(binary)};
+  }
+  function create(row=null) {
+    const departments=S.getDepartments(), me=S.currentUser(), editing=!!row;
+    const dialog=overlay(editing?'Sửa thông báo':'Soạn thông báo',`<form class="notice-form">
+      <label>Tiêu đề <input name="title" class="input" required maxlength="200" value="${UI.esc(row?.title || '')}" placeholder="Nhập tiêu đề thông báo"></label>
+      <label>Bộ phận <select name="dept" class="select" required><option value="">Chọn bộ phận</option>${departments.map(d=>`<option value="${UI.esc(d.id)}" ${d.id===(row?.deptId || me?.deptId)?'selected':''}>${UI.esc(d.name)}</option>`).join('')}</select></label>
+      <fieldset class="notice-audience"><legend>Bộ phận nhận thêm</legend>${departments.map(d=>`<label><input type="checkbox" name="extraDept" value="${UI.esc(d.id)}" ${row?.departmentIds?.includes(d.id)?'checked':''}> ${UI.esc(d.name)}</label>`).join('')}</fieldset>
       <fieldset class="notice-audience"><legend>Người xem bổ sung</legend>
         <input type="search" class="input" data-notice-user-search placeholder="Tìm tên người xem..." aria-label="Tìm người xem">
-        <div class="notice-audience-users">${S.getUsers().filter(u=>u.status==='active').map(u=>`<label data-notice-user-name="${UI.esc(u.name)}"><input type="checkbox" name="viewer" value="${UI.esc(u.id)}"> ${UI.esc(u.name)} <small>· ${UI.esc(S.getDept(u.deptId).name)}</small></label>`).join('')}</div>
+        <div class="notice-audience-users">${S.getUsers().filter(u=>u.status==='active').map(u=>`<label data-notice-user-name="${UI.esc(u.name)}"><input type="checkbox" name="viewer" value="${UI.esc(u.id)}" ${row?.viewerIds?.includes(u.id)?'checked':''}> ${UI.esc(u.name)} <small>· ${UI.esc(S.getDept(u.deptId).name)}</small></label>`).join('')}</div>
       </fieldset>
-      <label>Nội dung <textarea name="body" class="textarea" required maxlength="20000" rows="5" placeholder="Nhập nội dung thông báo"></textarea></label>
-      <label>Đính kèm PDF (tùy chọn, tối đa 5 MB) <input name="pdf" type="file" accept=".pdf,application/pdf" class="input"></label>
-      <p class="notice-form-error" role="status"></p><div class="notice-dialog-actions"><button type="button" class="btn btn-secondary" data-notice-close>Hủy</button><button type="submit" class="btn btn-primary">Lưu thông báo</button></div></form>`);
+      <label>Nội dung <textarea name="body" class="textarea" required maxlength="20000" rows="5" placeholder="Nhập nội dung thông báo">${UI.esc(row?.body || '')}</textarea></label>
+      <label>${editing?'Bổ sung PDF':'Đính kèm PDF'} (tối đa 5 MB/tệp) <input name="pdf" type="file" accept=".pdf,application/pdf" ${editing?'multiple':''} class="input"></label>
+      ${editing?'<small>Các tệp đã đính kèm được giữ nguyên.</small>':''}
+      <p class="notice-form-error" role="status"></p><div class="notice-dialog-actions"><button type="button" class="btn btn-secondary" data-notice-close>Hủy</button><button type="submit" class="btn btn-primary">${editing?'Lưu thay đổi':'Lưu thông báo'}</button></div></form>`);
     const form=dialog.layer.querySelector('form'), status=form.querySelector('.notice-form-error');
     form.onsubmit=async e=>{
-      e.preventDefault(); const file=form.elements.pdf.files[0], submit=form.querySelector('[type=submit]');
-      status.textContent='';
-      if(file && (!/\.pdf$/i.test(file.name) || file.size>5*1024*1024)) { status.textContent='Chọn file PDF tối đa 5 MB.'; return; }
-      submit.disabled=true;
+      e.preventDefault(); const submit=form.querySelector('[type=submit]'); status.textContent=''; submit.disabled=true;
       try {
-        let data='';
-        if(file) {
-          const bytes=new Uint8Array(await file.arrayBuffer());
-          if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-') throw Error('File đã chọn không phải PDF.');
-          let binary=''; for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-          data=btoa(binary);
-        }
-        const fd=new FormData(form), text=form.elements.body.value.trim();
-        const packed=JSON.stringify({noticeFormat:1,text,viewerIds:fd.getAll('viewer'),departmentIds:fd.getAll('extraDept').filter(id=>id!==fd.get('dept'))});
+        const files=[]; for(const file of form.elements.pdf.files) files.push(await readPdf(file));
+        const fd=new FormData(form), packed=JSON.stringify({noticeFormat:1,text:form.elements.body.value.trim(),
+          viewerIds:fd.getAll('viewer'),departmentIds:fd.getAll('extraDept').filter(id=>id!==fd.get('dept'))});
         if(packed.length>20000) throw Error('Nội dung và danh sách người xem vượt giới hạn lưu trữ.');
-        await S.noticeCreate(form.elements.title.value.trim(),form.elements.dept.value,packed,file?.name || '',data);
+        if(editing) await S.noticeUpdate(row.id,form.elements.title.value.trim(),form.elements.dept.value,packed,files);
+        else await S.noticeCreate(form.elements.title.value.trim(),form.elements.dept.value,packed,files[0]?.name || '',files[0]?.data || '');
         dialog.close(); await load();
       } catch(err) { status.textContent=safeError(err); submit.disabled=false; }
     };
   }
   async function detail(id) {
     const row=rows.find(r=>String(r.id)===String(id)); if(!row) return;
+    const own=row.createdBy===S.currentUser()?.id;
     const dialog=overlay(row.title,`<div class="notice-detail"><div class="notice-card-meta"><span class="notice-dept">${UI.esc(S.getDept(row.deptId).name)}</span><small>${UI.esc(S.formatDateTime(row.createdAt))}</small></div>
       <p class="notice-detail-body">${UI.esc(row.body)}</p><small>Người soạn · ${UI.esc(S.getUser(row.createdBy)?.name || row.createdBy)}</small>
       <div class="notice-audience-summary"><strong>Đối tượng nhận</strong>
         <span>Bộ phận · ${UI.esc([row.deptId,...(row.departmentIds || [])].filter((x,i,a)=>a.indexOf(x)===i).map(id=>S.getDept(id).name).join(', '))}</span>
-        <span>Người xem bổ sung · ${UI.esc((row.viewerIds || []).map(id=>S.getUser(id)?.name || id).join(', ') || 'Không có')}</span>
-      </div>
-      <div class="notice-audience-summary"><strong>Lịch sử</strong><span>Đã tạo · ${UI.esc(S.getUser(row.createdBy)?.name || row.createdBy)} (${UI.esc(row.createdBy)})</span><small>${UI.esc(S.formatDateTime(row.createdAt))}</small></div>
-      ${row.fileName?`<button type="button" class="btn btn-secondary" data-notice-download="${UI.esc(row.id)}">📎 Tải PDF · ${UI.esc(row.fileName)}</button>`:''}<p class="notice-form-error" role="status"></p></div>`);
-    dialog.layer.querySelector('[data-notice-download]')?.addEventListener('click',()=>download(id,dialog.layer.querySelector('.notice-form-error')));
+        <span>Người xem bổ sung · ${UI.esc((row.viewerIds || []).map(id=>S.getUser(id)?.name || id).join(', ') || 'Không có')}</span></div>
+      <div class="notice-attachments"><strong>Tệp đính kèm</strong>
+        ${row.fileName?`<button type="button" class="btn btn-secondary" data-download-primary>📎 ${UI.esc(row.fileName)}</button>`:''}
+        <div data-extra-list>Đang tải...</div></div>
+      <div class="notice-audience-summary"><strong>Lịch sử</strong><span>Đã tạo · ${UI.esc(S.getUser(row.createdBy)?.name || row.createdBy)} · ${UI.esc(S.formatDateTime(row.createdAt))}</span><div data-history-list></div></div>
+      ${own?'<button type="button" class="btn btn-primary" data-edit-notice>✎ Sửa thông báo</button>':''}<p class="notice-form-error" role="status"></p></div>`);
+    const status=dialog.layer.querySelector('.notice-form-error');
+    dialog.layer.querySelector('[data-download-primary]')?.addEventListener('click',()=>download(id,status));
+    dialog.layer.querySelector('[data-edit-notice]')?.addEventListener('click',()=>{ dialog.close(); create(row); });
+    try {
+      const info=await S.noticeDetails(id);
+      const files=info?.extraFiles || [], list=dialog.layer.querySelector('[data-extra-list]');
+      list.innerHTML=files.map(f=>`<button type="button" class="btn btn-secondary" data-file-index="${Number(f.index)}">📎 ${UI.esc(f.name)}</button>`).join('') || (row.fileName?'':'Chưa có tệp.');
+      list.querySelectorAll('[data-file-index]').forEach(b=>b.onclick=()=>download(id,status,Number(b.dataset.fileIndex)));
+      dialog.layer.querySelector('[data-history-list]').innerHTML=(info?.history || []).slice().reverse().map(h=>`<p>Cập nhật · ${UI.esc(S.getUser(h.actorId)?.name || h.actorId)} · ${UI.esc(S.formatDateTime(h.time))}${h.files?.length?' · Thêm PDF: '+UI.esc(h.files.join(', ')):''}</p>`).join('');
+    } catch(err) { status.textContent=safeError(err); dialog.layer.querySelector('[data-extra-list]').textContent=''; }
   }
-  async function download(id,status) {
+  async function download(id,status,index=-1) {
     if(status) status.textContent='Đang tải PDF...';
     try {
-      const result=await S.noticeFile(id);
+      const result=index<0 ? await S.noticeFile(id) : await S.noticeExtraFile(id,index);
       if(!result?.data) throw Error('Không tìm thấy PDF.');
       const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));

@@ -35,3 +35,5 @@
 .notice-audience-users label { background:#f1f5f9; border-radius:14px; padding:4px 7px; }
 .notice-audience-users label[hidden] { display:none !important; }
 .notice-audience-summary { display:grid; gap:4px; border-top:1px solid #e2e8f0; padding-top:9px; font-size:13px; color:#475569; overflow-wrap:anywhere; }
+
+.notice-attachments, [data-extra-list] { display:grid; gap:6px; justify-items:start; }
