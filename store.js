@@ -152,6 +152,7 @@
       savedToken = localStorage.getItem(SESSION_KEY);
     } catch (_) {}
 
+    let initStage = "public";
     try {
       const pub = await rpc("fhs_public_info", {});
       if (pub) {
@@ -163,6 +164,7 @@
 
       if (savedToken) {
         state.sessionToken = savedToken;
+        initStage = "session";
         const boot = await rpc("fhs_bootstrap", { p_token: savedToken });
         if (boot && boot.ok) {
           applyBootstrap(boot);
@@ -174,7 +176,14 @@
       }
     } catch (err) {
       console.error("Cloud init error:", err);
-      state.cloudError = "Không kết nối được cơ sở dữ liệu Supabase. Hãy chắc chắn bạn đã chạy file supabase_schema.sql trong SQL Editor.";
+      const stage = initStage === "public" ? "đọc thông tin hệ thống" : "tải phiên đăng nhập";
+      if (err.code === "PGRST202") {
+        state.cloudError = "Không tìm thấy hàm Supabase khi " + stage + ". Hãy kiểm tra các migration SQL của phiên bản đang dùng. Mã PGRST202.";
+      } else if (err instanceof TypeError) {
+        state.cloudError = "Không thể gửi yêu cầu đến Supabase khi " + stage + ". Hãy kiểm tra Internet và thử tải lại trang.";
+      } else {
+        state.cloudError = "Supabase báo lỗi khi " + stage + " (" + (err.code || err.status || "không rõ mã") + "): " + (err.message || "Vui lòng thử lại.");
+      }
     } finally {
       state.loading = false;
       emit();
