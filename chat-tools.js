@@ -161,7 +161,7 @@
       return r?.count ? `<button type="button" class="chat-reaction-count ${r.mine ? 'chosen' : ''}" data-reaction-people="${kind}:${m.id}:${key}" title="Xem người bày tỏ cảm xúc">${emoji} ${r.count}</button>` : '';
     }).join('');
     return `<div ${anchor}>${quote}${body}${file}<div class="chat-message-footer"><div class="chat-message-actions">
-      <button type="button" class="chat-reply-btn" data-chat-reply="${kind}:${m.id}" data-excerpt="${UI.esc(String(m.body || 'Tệp đính kèm').slice(0,180))}" data-sender="${UI.esc(m.senderId)}">Trả lời</button>
+      <button type="button" class="chat-reply-btn" aria-label="Trả lời tin nhắn" title="Trả lời tin nhắn" data-chat-reply="${kind}:${m.id}" data-excerpt="${UI.esc(String(m.body || 'Tệp đính kèm').slice(0,180))}" data-sender="${UI.esc(m.senderId)}"><span aria-hidden="true">↩</span> Trả lời</button>
       ${recall}</div><div class="chat-reaction-corner">${counts}
       <button type="button" class="chat-reaction-toggle" data-reaction-toggle aria-label="Chọn cảm xúc" aria-expanded="false">☺</button>
       <div class="chat-reaction-picker hidden">${buttons}</div></div></div></div>`;
