@@ -12,3 +12,14 @@
 .exec-form { display:grid; gap:10px; margin-bottom:16px; }
 .exec-form button { justify-self:start; }
 .exec-report { white-space:pre-wrap; overflow-wrap:anywhere; padding:14px; border-radius:10px; background:#f1f5f9; color:#1e293b; font:inherit; }
+
+/* Keep department and personal KPI columns aligned. */
+.exec-table.exec-kpi-table { width:100%; min-width:640px; table-layout:fixed; }
+.exec-kpi-table col:nth-child(1) { width:28%; }
+.exec-kpi-table col:nth-child(2) { width:10%; }
+.exec-kpi-table col:nth-child(3) { width:14%; }
+.exec-kpi-table col:nth-child(4) { width:20%; }
+.exec-kpi-table col:nth-child(5), .exec-kpi-table col:nth-child(6) { width:14%; }
+.exec-kpi-table th, .exec-kpi-table td { vertical-align:middle; white-space:normal; }
+.exec-kpi-table th:not(:first-child), .exec-kpi-table td:not(:first-child) { text-align:center; font-variant-numeric:tabular-nums; }
+.exec-kpi-table th:first-child, .exec-kpi-table td:first-child { text-align:left; overflow-wrap:anywhere; }

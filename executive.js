@@ -53,7 +53,7 @@
     return lines.join('\n');
   }
   function table(rows) {
-    return `<div class="exec-table-wrap"><table class="exec-table"><thead><tr><th>Đối tượng</th><th>Tổng</th><th>Hoàn thành</th><th>Tỷ lệ hoàn thành</th><th>Đúng hạn</th><th>Quá hạn</th></tr></thead>
+    return `<div class="exec-table-wrap"><table class="exec-table exec-kpi-table"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th>Đối tượng</th><th>Tổng</th><th>Hoàn thành</th><th>Tỷ lệ hoàn thành</th><th>Đúng hạn</th><th>Quá hạn</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.m.total}</td><td>${r.m.done}</td><td>${r.m.rate}%</td><td>${r.m.onTime}</td><td>${r.m.overdue}</td></tr>`).join('') || '<tr><td colspan="6">Chưa có dữ liệu</td></tr>'}</tbody></table></div>`;
   }
   function render() {
