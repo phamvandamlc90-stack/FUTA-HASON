@@ -1,0 +1,16 @@
+.task-chat-body { white-space:pre-wrap; overflow-wrap:anywhere; }
+.task-chat-mention { color:#2563eb; }
+.task-chat-actions { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:7px; }
+.task-chat-actions button { border:1px solid #cbd5e1; border-radius:15px; background:#fff; color:#475569; padding:2px 7px; font-size:12px; cursor:pointer; }
+.task-chat-actions button:hover, .task-chat-actions button.chosen { background:#dbeafe; border-color:#93c5fd; }
+.chat-hub-footer { position:relative; }
+.task-chat-preview { display:flex; justify-content:space-between; align-items:center; border-left:3px solid #2563eb; background:#eaf2ff; color:#334155; padding:7px 10px; margin-bottom:8px; border-radius:6px; }
+.task-chat-preview.hidden, .task-chat-mentions.hidden { display:none !important; }
+.task-chat-preview span { display:grid; min-width:0; }
+.task-chat-preview small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.task-chat-preview button { border:0; background:transparent; cursor:pointer; font-size:20px; }
+.task-chat-mentions { position:absolute; bottom:100%; left:12px; width:min(340px, 90%); max-height:220px; overflow:auto; background:white; border:1px solid #cbd5e1; border-radius:10px; padding:5px; z-index:10; box-shadow:0 6px 20px #0f172a22; }
+.task-chat-mentions button { display:flex; justify-content:space-between; gap:8px; width:100%; padding:7px; border:0; border-radius:6px; background:white; color:#1e293b; text-align:left; cursor:pointer; }
+.task-chat-mentions button:hover, .task-chat-mentions button[aria-selected=true] { background:#eaf2ff; }
+.task-chat-mentions small { color:#64748b; }
+.chat-hub-footer textarea { min-width:0; flex:1; }

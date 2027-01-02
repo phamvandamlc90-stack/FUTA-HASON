@@ -460,9 +460,7 @@
     else if (uiState.activeView === "mytasks") main.innerHTML = V.renderMyTasks(uiState);
     else if (uiState.activeView === "overdue") main.innerHTML = V.renderOverdue(uiState);
     else if (uiState.activeView === "chat") {
-      main.innerHTML = V.renderChat(uiState);
-      const box = document.getElementById("chatHubMessages");
-      if (box) box.scrollTop = box.scrollHeight;
+      window.FUTA.taskChat.render(main, uiState, V);
     } else if (uiState.activeView === "reports") main.innerHTML = V.renderReports(uiState);
     else if (uiState.activeView === "users") main.innerHTML = V.renderUsers(uiState);
     else if (uiState.activeView === "org") main.innerHTML = V.renderOrg(uiState);

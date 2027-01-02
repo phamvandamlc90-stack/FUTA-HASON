@@ -268,30 +268,9 @@
           .join("")
       : `<div class="empty-state" style="padding:28px 14px"><p class="text-sm">Chưa có công việc nào để trao đổi.</p></div>`;
 
-    const messagesHtml = activeTask
-      ? (activeTask.comments || []).length
-        ? activeTask.comments
-            .map((c) => {
-              const sender = S.getUser(c.userId);
-              const isMine = c.userId === user.id;
-              const isDir = c.type === "directive";
-              return `
-                <div class="chat-msg ${isMine ? "mine" : ""} ${isDir ? "directive" : ""}">
-                  ${UI.avatarHtml(c.userId, "avatar-sm")}
-                  <div class="chat-bubble">
-                    <div class="chat-msg-head">
-                      <span class="chat-sender">${UI.esc(sender ? sender.name : "Hệ thống")}</span>
-                      ${isDir ? `<span class="badge" style="padding:1px 6px;font-size:10px;background:#fef3c7;color:#92400e">Chỉ đạo</span>` : ""}
-                      <span class="chat-time">${S.formatDateTime(c.time)}</span>
-                    </div>
-                    <div>${UI.esc(c.text)}</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join("")
-        : `<div class="empty-state">${icon("chat", 32)}<h4>Chưa có nội dung trao đổi</h4><p>Mọi trao đổi, chỉ đạo và báo cáo gắn với <strong>${UI.esc(activeTask.id)}</strong> sẽ được lưu vết tại đây.</p></div>`
-      : `<div class="empty-state">Không có công việc nào trong phạm vi xem</div>`;
+    const messagesHtml = activeTask && (activeTask.comments || []).length
+      ? window.FUTA.taskChat.messages(activeTask, user)
+      : `<div class="empty-state">${icon("chat", 32)}<h4>Chưa có nội dung trao đổi</h4><p>Mọi trao đổi, chỉ đạo và báo cáo gắn với <strong>${UI.esc(activeTask?.id || '')}</strong> sẽ được lưu vết tại đây.</p></div>`;
 
     return `
       <div class="chat-hub">

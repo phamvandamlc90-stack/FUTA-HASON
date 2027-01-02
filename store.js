@@ -761,6 +761,48 @@
     pushNotification({ type: "overdue", title: `Nhắc tiến độ: ${t.id}`, message: `${u.name} yêu cầu cập nhật tiến độ cho "${t.title}".`, taskId: t.id });
   }
 
+  let taskChatQueue = Promise.resolve();
+  function taskChatChange(id, change) {
+    const job = taskChatQueue.catch(() => {}).then(async () => {
+      const fresh = await refresh(true);
+      if (!fresh.ok) throw new Error('Không đồng bộ được dữ liệu. Vui lòng thử lại.');
+      const user = currentUser(), task = state.tasks.find(t => t.id === id);
+      if (!user || !task || !isTaskVisibleToUser(task, user)) throw new Error('Không mở được công việc.');
+      const comments = (task.comments || []).map((c, i) => ({ ...c, id: c.id || 'legacy_' + i }));
+      change(comments, user);
+      const updated = { ...task, comments };
+      await persistTask(updated);
+      const index = state.tasks.findIndex(t => t.id === id);
+      if (index >= 0) state.tasks[index] = { ...state.tasks[index], comments };
+      emit();
+      return user;
+    });
+    taskChatQueue = job;
+    return job;
+  }
+  async function sendTaskChat(id, text, directive, replyId, mentionIds) {
+    const body = String(text || '').trim();
+    if (!body || body.length > 4000) throw new Error('Nội dung phải từ 1 đến 4000 ký tự.');
+    const user = await taskChatChange(id, (comments, me) => {
+      if (replyId && !comments.some(c => c.id === replyId)) throw new Error('Không tìm thấy tin gốc.');
+      comments.push({ id: 'c_' + (globalThis.crypto?.randomUUID?.() || Date.now() + '_' + Math.random().toString(36).slice(2)),
+        userId: me.id, text: body, time: new Date().toISOString(), type: directive ? 'directive' : 'comment',
+        replyId: replyId || null, mentionIds: Array.isArray(mentionIds) ? mentionIds : [] });
+    });
+    pushNotification({ type: 'chat', title: (directive ? 'Chỉ đạo mới' : 'Trao đổi mới') + ': ' + id,
+      message: user.name + ': ' + body.slice(0, 90), taskId: id });
+  }
+  function reactTaskChat(id, commentId, reaction) {
+    if (!['like','heart','angry'].includes(reaction)) return Promise.reject(new Error('Cảm xúc không hợp lệ.'));
+    return taskChatChange(id, (comments, me) => {
+      const c = comments.find(x => x.id === commentId);
+      if (!c) throw new Error('Không tìm thấy tin nhắn.');
+      const reactions = { ...(c.reactions || {}) }, users = Array.isArray(reactions[reaction]) ? reactions[reaction] : [];
+      reactions[reaction] = users.includes(me.id) ? users.filter(x => x !== me.id) : [...users, me.id];
+      c.reactions = reactions;
+    });
+  }
+
   function sendComment(id, text, type) {
     const u = currentUser();
     const t = state.tasks.find((x) => x.id === id);
@@ -849,6 +891,8 @@
     returnTaskForRevision,
     requestUpdate,
     sendComment,
+    sendTaskChat,
+    reactTaskChat,
     addAttachment,
     saveDelayInfo,
     sendOverdueAlert,
