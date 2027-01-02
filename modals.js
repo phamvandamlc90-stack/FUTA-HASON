@@ -306,8 +306,6 @@
 
             <div class="form-group">
               <label class="form-label">Phòng ban phụ trách <span class="req">*</span></label>
-              <input type="search" class="input person-select-search" data-person-filter="deptId" aria-label="Tìm phòng ban phụ trách" placeholder="Tìm tên phòng ban..." autocomplete="off">
-              <small data-filter-status></small>
               <select name="deptId" class="select" required>
                 ${departments.map((d) => `<option value="${d.id}" ${defaultDept === d.id ? "selected" : ""}>${UI.esc(d.name)}</option>`).join("")}
               </select>
@@ -315,7 +313,6 @@
 
             <div class="form-group">
               <label class="form-label">Dự án / Chương trình</label>
-              <input type="search" class="input person-select-search" data-person-filter="projectId" aria-label="Tìm dự án" placeholder="Tìm mã hoặc tên dự án..." autocomplete="off"><small data-filter-status></small>
               <select name="projectId" class="select">
                 <option value="">-- Nhiệm vụ thường xuyên --</option>
                 ${projects.map((p) => `<option value="${p.id}" ${(existing?.projectId || "") === p.id ? "selected" : ""}>${UI.esc(p.code)} — ${UI.esc(p.name)}</option>`).join("")}
@@ -324,8 +321,6 @@
 
             <div class="form-group">
               <label class="form-label">Cá nhân phụ trách chính <span class="req">*</span></label>
-              <input type="search" class="input person-select-search" data-person-filter="assigneeId" aria-label="Tìm tên người phụ trách chính" placeholder="Tìm tên người phụ trách chính..." autocomplete="off">
-              <small data-filter-status></small>
               <select name="assigneeId" class="select" required>
                 ${users
                   .map(
@@ -338,8 +333,6 @@
 
             <div class="form-group">
               <label class="form-label">Người nghiệm thu</label>
-              <input type="search" class="input person-select-search" data-person-filter="reviewerId" aria-label="Tìm tên người nghiệm thu" placeholder="Tìm tên người nghiệm thu..." autocomplete="off">
-              <small data-filter-status></small>
               <select name="reviewerId" class="select">
                 ${users
                   .map(

@@ -13,3 +13,18 @@
 .collab-person[hidden], .collab-groups section[hidden], .collab-empty[hidden] { display:none !important; }
 .collab-count, .collab-empty, [data-filter-status] { color:#64748b; font-size:12px; }
 .person-select-search { margin-bottom:3px; }
+
+/* Compact searchable selectors */
+.compact-select { position:relative; width:100%; }
+.compact-select .compact-select-input { width:100%; padding-right:34px; text-overflow:ellipsis; }
+.compact-select-arrow { position:absolute; right:12px; top:50%; transform:translateY(-55%); cursor:pointer; color:#64748b; font-size:20px; line-height:1; user-select:none; }
+.form-group select[hidden] { display:none !important; }
+.compact-select-list { position:fixed; z-index:1000; overflow:auto; overscroll-behavior:contain; background:#fff; border:1px solid #cbd5e1; border-radius:9px; padding:4px; box-shadow:0 8px 24px #0f172a25; }
+.compact-select-option { padding:8px 10px; border-radius:6px; font-size:13px; color:#1e293b; cursor:pointer; overflow-wrap:anywhere; }
+.compact-select-option:hover, .compact-select-option[aria-selected=true] { background:#e5efff; color:#1e40af; }
+.compact-select-empty { padding:9px; font-size:13px; color:#64748b; }
+.collab-picker { gap:6px; padding:8px; }
+.collab-depts { flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; }
+.collab-depts button { flex-shrink:0; }
+.collab-groups { max-height:160px; gap:5px; }
+.collab-groups section { padding:6px 8px; }
