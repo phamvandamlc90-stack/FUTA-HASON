@@ -120,7 +120,10 @@
     if (!me) return;
     window.FUTA.chatTools.refresh(document.getElementById('groupSend'));
     const unread = new Map((window.FUTA.chatUnread?.groups() || []).map(n => [String(n.groupId), n]));
-    document.getElementById('groupList').innerHTML = groups.map(g => {
+    const latest = new Map((window.FUTA.chatUnread?.recentGroups() || []).map(n => [String(n.groupId), Date.parse(n.latestAt) || 0]));
+    document.getElementById('groupList').innerHTML = groups.slice().sort((a,b) =>
+      (latest.get(String(b.id)) || 0) - (latest.get(String(a.id)) || 0)
+    ).map(g => {
       const item = unread.get(String(g.id)), count = Number(item?.count || 0);
       return `<button type="button" class="dm-member ${String(g.id) === selected ? 'selected' : ''}" data-group-id="${g.id}"><span class="chat-profile-initials group-photo-small">${window.FUTA.chatProfile.portrait({ avatarUrl:g.avatarUrl, name:g.name, initials:g.name.slice(0,2).toUpperCase() })}</span><span><strong>${UI.esc(g.name)}</strong><small>${(g.members || []).length} thành viên${g.taskId ? ' · ' + UI.esc(g.taskId) : ''}</small>${item?.mentionId ? '<small class="mention-badge">Đã nhắc bạn</small>' : ''}</span>${count ? `<span class="chat-unread-badge" aria-label="${count} tin chưa đọc">${count > 99 ? '99+' : count}</span>` : ''}</button>`;
     }).join('') || '<p>Chưa có nhóm nào.</p>';

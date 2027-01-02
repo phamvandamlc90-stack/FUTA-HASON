@@ -323,6 +323,11 @@
     const directUnread = window.FUTA.chatUnread?.direct() || [];
     const groupUnread = window.FUTA.chatUnread?.groups() || [];
     const unread = notifs.filter((n) => !n.read).length + (window.FUTA.chatUnread?.directCount() || 0) + (window.FUTA.chatUnread?.groupCount() || 0);
+    document.title = (unread ? '(' + unread + ') ' : '') + 'TeamWork · FUTA HÀ SƠN';
+    const chatNotifs = [
+      ...directUnread.map(n => ({ ...n, kind:'direct' })),
+      ...groupUnread.map(n => ({ ...n, kind:'group' }))
+    ].sort((a,b) => (Date.parse(b.latestAt) || 0) - (Date.parse(a.latestAt) || 0));
     const badge = document.getElementById("notifBadge");
     if (unread > 0) {
       badge.textContent = unread > 99 ? "99+" : unread;
@@ -343,8 +348,7 @@
         <button class="btn btn-xs btn-ghost" data-action="mark-all-read">Đánh dấu đã đọc</button>
       </div>
       <div class="notif-list">
-        ${directUnread.map(n => `<div class="notif-item unread" data-action="open-direct-notif" data-peer="${UI.esc(n.peerId)}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Chat 1-1 · ${UI.esc(S.getUser(n.peerId)?.name || n.peerId)}</strong><div class="text-xs muted">${n.count} tin nhắn chưa đọc</div></div></div>`).join("")}
-        ${groupUnread.map(n => `<div class="notif-item unread" data-action="open-group-notif" data-group="${n.groupId}"><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>Nhóm · ${UI.esc(n.name)}</strong><div class="text-xs muted">Tin mới nhất từ ${UI.esc(n.senderName || 'Thành viên')} · ${n.count} tin chưa đọc</div></div></div>`).join("")}
+        ${chatNotifs.map(n => `<div class="notif-item unread" ${n.kind === 'direct' ? `data-action="open-direct-notif" data-peer="${UI.esc(n.peerId)}"` : `data-action="open-group-notif" data-group="${n.groupId}"`}><span class="notif-type-icon">${icon("chat", 16)}</span><div><strong>${n.kind === 'direct' ? 'Chat 1-1 · ' + UI.esc(S.getUser(n.peerId)?.name || n.peerId) : 'Nhóm · ' + UI.esc(n.name)}</strong><div class="text-xs muted">${UI.esc(n.preview || 'Tin nhắn mới')} · ${n.count} chưa đọc</div></div></div>`).join("")}
         ${
           notifs.length
             ? notifs

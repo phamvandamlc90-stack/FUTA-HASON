@@ -89,6 +89,17 @@
     return res.json();
   }
 
+  async function chatHistory(kind, target) {
+    const params = { p_token: state.sessionToken, p_kind: kind, p_target: String(target) };
+    try { return await rpc('fhs_chat_history_enriched', params); }
+    catch (err) {
+      if (err.code !== 'PGRST202') throw err;
+      return kind === 'group'
+        ? rpc('fhs_group_history_events', { p_token: state.sessionToken, p_group: Number(target) })
+        : rpc('fhs_chat_history', params);
+    }
+  }
+
   function saveToken(token) {
     state.sessionToken = token || null;
     try {
@@ -861,6 +872,10 @@
     markGroupRead: (group, id) => rpc('fhs_group_read_mark', { p_token: state.sessionToken, p_group: Number(group), p_through: Number(id) }),
     chatFileSend: (kind, target, body, file, data) => rpc('fhs_chat_file_send', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_body: body, p_name: file.name, p_mime: file.type || 'application/octet-stream', p_data: data }),
     chatFileGet: (id) => rpc('fhs_chat_file_get', { p_token: state.sessionToken, p_file: Number(id) }),
+    chatInbox: () => rpc('fhs_chat_inbox', { p_token: state.sessionToken }),
+    chatReplySend: (kind, target, id, body) => rpc('fhs_chat_reply_send', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_original: Number(id), p_body: body }),
+    chatReact: (kind, target, id, reaction) => rpc('fhs_chat_react', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_message: Number(id), p_reaction: reaction }),
+    chatOriginal: (kind, target, id) => rpc('fhs_chat_original', { p_token: state.sessionToken, p_kind: kind, p_target: String(target), p_id: Number(id) }),
     chatRecall: (kind, id) => rpc('fhs_chat_recall', { p_token: state.sessionToken, p_kind: kind, p_id: Number(id) }),
     dissolveGroup: (id) => rpc('fhs_group_dissolve', { p_token: state.sessionToken, p_group: Number(id) }),
     renameGroup: (id, name) => rpc('fhs_group_rename', { p_token: state.sessionToken, p_group: Number(id), p_name: name }),
@@ -873,11 +888,7 @@
       if (group) {
         result.messages = [];
         if ((result.groups || []).some(g => String(g.id) === String(group))) {
-          try { result.messages = await rpc('fhs_group_history_events', { p_token: state.sessionToken, p_group: Number(group) }); }
-          catch (err) {
-            if (err.code !== 'PGRST202') throw err;
-            result.messages = await rpc('fhs_chat_history', { p_token: state.sessionToken, p_kind: 'group', p_target: String(group) });
-          }
+          result.messages = await chatHistory('group', group);
         }
       }
       return result;
@@ -890,7 +901,7 @@
     sendGroupChat: (group, message) => rpc('fhs_group_send', { p_token: state.sessionToken, p_group: Number(group), p_message: message }),
     syncDirectChat: async (peerId) => {
       const result = await rpc('fhs_direct_sync', { p_token: state.sessionToken, p_peer: peerId || null });
-      if (peerId) result.messages = await rpc('fhs_chat_history', { p_token: state.sessionToken, p_kind: 'direct', p_target: peerId });
+      if (peerId) result.messages = await chatHistory('direct', peerId);
       return result;
     },
     sendDirectChat: (peerId, message) => rpc("fhs_direct_send", { p_token: state.sessionToken, p_peer: peerId, p_message: message })

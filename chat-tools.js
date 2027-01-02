@@ -1,6 +1,8 @@
 (function () {
   const S = window.FUTA.store, UI = window.FUTA.ui;
   const mounted = new WeakMap();
+  const replyForms = new Map();
+  const reactions = { like:'👍', heart:'❤️', angry:'😡' };
   const imageCache = new Map();
   let cacheOwner = S.currentUser()?.id || null;
   S.subscribe(() => {
@@ -108,12 +110,22 @@
   }
   const canvasBlob = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   function message(m, kind, me, renderBody) {
-    if (m.recalled) return '<em>Đã thu hồi tin nhắn</em>';
+    const anchor = `data-chat-message="${kind}:${m.id}"`;
+    if (m.recalled) return `<div ${anchor}><em>Đã thu hồi tin nhắn</em></div>`;
     const body = m.file && m.body === '[Tệp đính kèm]' ? '' : `<div>${renderBody ? renderBody(m.body) : UI.esc(m.body)}</div>`;
     const isImage = m.file && /^image\/(png|jpeg|gif|webp)$/i.test(m.file.mime);
     const file = isImage ? `<button type="button" class="chat-thumb" data-chat-preview="${m.file.id}" aria-label="Phóng to ${UI.esc(m.file.name)}"><img data-chat-thumb="${m.file.id}" alt="${UI.esc(m.file.name)}"></button>` : m.file ? `<button type="button" class="chat-file-link" data-chat-file="${m.file.id}">📎 ${UI.esc(m.file.name)} · Tải tệp</button>` : '';
     const recall = m.senderId === me ? `<button type="button" class="chat-recall" data-chat-recall="${kind}:${m.id}">Thu hồi</button>` : '';
-    return body + file + recall;
+    const quote = m.reply ? `<button type="button" class="chat-reply-quote" data-chat-jump="${kind}:${m.reply.id}">
+      <strong>${UI.esc(S.getUser(m.reply.senderId)?.name || 'Tin nhắn gốc')}</strong>
+      <span>${UI.esc(m.reply.recalled ? 'Đã thu hồi' : m.reply.body || 'Tệp đính kèm')}</span></button>` : '';
+    const buttons = Object.entries(reactions).map(([key, emoji]) => {
+      const r = (m.reactions || []).find(x => x.type === key);
+      return `<button type="button" class="chat-react ${r?.mine ? 'chosen' : ''}" data-chat-react="${kind}:${m.id}:${key}" aria-pressed="${!!r?.mine}" title="${key === 'like' ? 'Thích' : key === 'heart' ? 'Thả tim' : 'Tức giận'}">${emoji}${r?.count ? ' ' + r.count : ''}</button>`;
+    }).join('');
+    return `<div ${anchor}>${quote}${body}${file}<div class="chat-message-actions">
+      <button type="button" class="chat-reply-btn" data-chat-reply="${kind}:${m.id}" data-excerpt="${UI.esc(String(m.body || 'Tệp đính kèm').slice(0,180))}" data-sender="${UI.esc(m.senderId)}">Trả lời</button>
+      ${buttons}${recall}</div></div>`;
   }
   function mount(form, kind, getTarget) {
     if (!form || mounted.has(form)) return;
@@ -141,14 +153,40 @@
     bar.innerHTML = '<button type="button" data-pick>📎 Gửi tệp</button><div class="screen-capture-menu"><button type="button" data-screen title="Chụp vùng chọn" aria-label="Chụp vùng chọn"><span class="screen-capture-icon">Z</span></button><button type="button" data-screen-menu aria-expanded="false" aria-label="Chọn chế độ chụp">▾</button><div class="screen-capture-options" hidden><button type="button" data-capture-mode="region">Chụp vùng chọn</button><button type="button" data-capture-mode="full">Chụp toàn màn hình đã chọn</button></div></div><input type="file" hidden><span class="chat-file-status" role="status"></span><button type="button" data-clear hidden>Bỏ tệp</button>';
     form.before(bar);
     const input = bar.querySelector('input'), status = bar.querySelector('.chat-file-status'), clear = bar.querySelector('[data-clear]');
-    let pending = null, target = null, sending = false;
+    let pending = null, target = null, sending = false, reply = null;
+    const preview = document.createElement('div'); preview.className = 'chat-reply-preview hidden';
+    composer.before(preview);
+    function clearReply() { reply = null; preview.classList.add('hidden'); preview.innerHTML = ''; }
+    replyForms.set(kind, {
+      target: getTarget,
+      select: (id, excerpt, sender) => {
+        if (!getTarget()) return;
+        reply = { id, target:String(getTarget()) };
+        preview.innerHTML = `<span><strong>Trả lời ${UI.esc(S.getUser(sender)?.name || 'tin nhắn')}</strong><small>${UI.esc(excerpt)}</small></span><button type="button" aria-label="Hủy trả lời">×</button>`;
+        preview.classList.remove('hidden'); preview.querySelector('button').onclick = clearReply; composer.focus();
+      }
+    });
+    form.addEventListener('submit', async e => {
+      if (!reply) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (pending) { status.textContent = 'Bỏ tệp để gửi trả lời văn bản.'; return; }
+      const body = composer.value.trim(), current = reply;
+      if (!body || sending || current.target !== String(getTarget())) return;
+      sending = true;
+      try {
+        await S.chatReplySend(kind, current.target, current.id, body);
+        if (composer.value.trim() === body) { composer.value = ''; composer.dispatchEvent(new Event('input', { bubbles:true })); }
+        clearReply(); status.textContent = ''; refreshChats();
+      } catch (err) { status.textContent = err.code === 'PGRST202' ? 'Hãy chạy chat_replies_reactions.sql.' : err.message; }
+      finally { sending = false; }
+    }, true);
     function reset() { pending = null; target = null; input.value = ''; status.textContent = ''; clear.hidden = true; }
     function stage(file) {
       if (!getTarget()) { status.textContent = 'Hãy chọn cuộc trò chuyện trước.'; return; }
       if (file.size > 3 * 1024 * 1024) { status.textContent = 'Tệp tối đa 3 MB.'; return; }
       pending = file; target = String(getTarget()); status.textContent = file.name; clear.hidden = false;
     }
-    mounted.set(form, () => { if (target && target !== String(getTarget())) reset(); });
+    mounted.set(form, () => { if (target && target !== String(getTarget())) reset(); if (reply && reply.target !== String(getTarget())) clearReply(); });
     bar.querySelector('[data-pick]').onclick = () => input.click();
     input.onchange = () => { if (input.files[0]) stage(input.files[0]); };
     form.addEventListener('paste', e => {
@@ -191,6 +229,35 @@
     }, true);
   }
   document.addEventListener('click', async e => {
+    const replyBtn = e.target.closest('[data-chat-reply]'), react = e.target.closest('[data-chat-react]'), jump = e.target.closest('[data-chat-jump]');
+    if (replyBtn || react || jump) {
+      try {
+        if (replyBtn) {
+          const [kind,id] = replyBtn.dataset.chatReply.split(':');
+          replyForms.get(kind)?.select(id, replyBtn.dataset.excerpt, replyBtn.dataset.sender);
+        } else if (react) {
+          const [kind,id,reaction] = react.dataset.chatReact.split(':');
+          const target = replyForms.get(kind)?.target(); if (!target) return;
+          await S.chatReact(kind, target, id, reaction); refreshChats();
+        } else {
+          const [kind,id] = jump.dataset.chatJump.split(':');
+          const node = document.querySelector(`[data-chat-message="${kind}:${id}"]`);
+          if (node) { node.scrollIntoView({ block:'center', behavior:'smooth' }); node.classList.add('chat-jump-highlight'); setTimeout(() => node.classList.remove('chat-jump-highlight'), 2200); }
+          else {
+            const target = replyForms.get(kind)?.target(); if (!target) return;
+            const original = await S.chatOriginal(kind, target, id);
+            if (!original) { alert('Tin gốc không còn khả dụng.'); return; }
+            const overlay = document.createElement('div'); overlay.className = 'chat-profile-overlay';
+            overlay.innerHTML = `<div class="chat-profile-card" role="dialog" aria-modal="true"><button type="button" class="chat-profile-close">×</button><h3>Tin nhắn gốc</h3><strong>${UI.esc(S.getUser(original.senderId)?.name || '')}</strong><p>${UI.esc(original.recalled ? 'Đã thu hồi' : original.body)}</p></div>`;
+            const close = () => { overlay.remove(); document.removeEventListener('keydown', key); };
+            const key = ev => { if (ev.key === 'Escape') close(); };
+            overlay.querySelector('button').onclick = close; overlay.onclick = ev => { if (ev.target === overlay) close(); };
+            document.body.append(overlay); document.addEventListener('keydown', key); overlay.querySelector('button').focus();
+          }
+        }
+      } catch (err) { alert(err.code === 'PGRST202' ? 'Hãy chạy chat_replies_reactions.sql trên Supabase.' : err.message || 'Thao tác thất bại.'); }
+      return;
+    }
     const file = e.target.closest('[data-chat-file]'), preview = e.target.closest('[data-chat-preview]'), recall = e.target.closest('[data-chat-recall]'), dissolve = e.target.closest('[data-dissolve-group]');
     if (!file && !preview && !recall && !dissolve) return;
     try {
