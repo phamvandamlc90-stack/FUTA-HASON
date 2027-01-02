@@ -1,0 +1,29 @@
+
+.notice-panel { display:grid; gap:15px; }
+.notice-header, .notice-filters, .notice-card-meta, .notice-card-bottom { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.notice-header { justify-content:space-between; }
+.notice-header h2, .notice-header p { margin:0; }
+.notice-header p, .notice-card small, .notice-card-meta small, .notice-detail small { color:#64748b; font-size:13px; }
+.notice-header p { margin-top:4px; }
+.notice-filters .input { flex:1; min-width:180px; }
+.notice-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:12px; }
+.notice-card { border:1px solid #dbe3ed; border-radius:13px; background:#fff; padding:15px; display:grid; align-content:start; gap:9px; min-width:0; }
+.notice-card-meta, .notice-card-bottom { justify-content:space-between; }
+.notice-dept { background:#eaf2ff; color:#24518b; border-radius:20px; padding:3px 9px; font-size:12px; font-weight:600; }
+.notice-title { text-align:left; border:0; padding:0; background:none; color:#17243a; font-size:17px; font-weight:700; cursor:pointer; overflow-wrap:anywhere; }
+.notice-title:hover, .notice-file:hover { color:#2563eb; text-decoration:underline; }
+.notice-card p { margin:0; color:#475569; overflow-wrap:anywhere; }
+.notice-file { border:0; padding:3px 0; background:none; color:#d54c21; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
+.notice-empty { padding:24px; color:#64748b; }
+.notice-overlay { position:fixed; inset:0; z-index:1100; background:#0f172a80; display:grid; place-items:center; padding:14px; }
+.notice-dialog { width:min(560px,100%); max-height:calc(100dvh - 28px); overflow:auto; background:#fff; border-radius:16px; padding:20px; color:#1e293b; box-shadow:0 15px 40px #0f172a44; }
+.notice-dialog header, .notice-dialog-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.notice-dialog header h3 { margin:0; overflow-wrap:anywhere; }
+.notice-dialog [data-notice-close]:not(.btn) { border:0; background:transparent; font-size:24px; cursor:pointer; }
+.notice-form, .notice-form label, .notice-detail { display:grid; gap:9px; }
+.notice-form { margin-top:14px; gap:13px; }
+.notice-form label { font-weight:600; font-size:13px; }
+.notice-dialog-actions { justify-content:flex-end; }
+.notice-detail { margin-top:14px; }
+.notice-detail-body { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0; }
+.notice-error, .notice-form-error { color:#b91c1c; font-size:13px; margin:0; }

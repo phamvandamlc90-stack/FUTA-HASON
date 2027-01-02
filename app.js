@@ -36,6 +36,7 @@
   };
 
   const VIEW_META = {
+    notices: { title:"Văn bản thông báo", subtitle:"Thông báo và tài liệu theo bộ phận" },
     dashboard: {
       title: "Tổng quan điều hành",
       subtitle: "Giám sát toàn diện các phòng ban và tiến độ công việc theo thời gian thực"
@@ -276,6 +277,7 @@
       { section: "GIÁM SÁT & PHỐI HỢP" },
       { id: "overdue", label: "Công việc quá hạn", icon: "alert", badge: m.overdue > 0 ? m.overdue : null, badgeClass: "danger" },
       { id: "recurring", label: "Việc định kỳ", icon: "history" },
+      { id: "notices", label: "Văn bản thông báo", icon: "fileText" },
       { id: "chat", label: "Chat & trao đổi nội bộ", icon: "chat" },
       { id: "direct", label: "Thành viên & chat 1-1", icon: "users", badge: window.FUTA.chatUnread?.directCount() || null, badgeClass: "warn" },
       { id: "groups", label: "Chat nhóm công việc", icon: "chat", badge: window.FUTA.chatUnread?.groupCount() || null, badgeClass: "warn" },
@@ -447,6 +449,10 @@
     document.getElementById("pageSubtitle").textContent = meta.subtitle;
 
     const main = document.getElementById("mainContent");
+    if (uiState.activeView === "notices") {
+      if (!main.querySelector("#noticePanel")) window.FUTA.notices.mount(main);
+      return;
+    }
     if (uiState.activeView === "groups") {
       if (!main.querySelector("#groupChat")) {
         main.innerHTML = window.FUTA.groupChat.render();
